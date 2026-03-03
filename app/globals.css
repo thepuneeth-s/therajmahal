@@ -1,27 +1,119 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800&family=Great+Vibes&family=Inter:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #FAF0E6;
+    --foreground: #0D0D0D;
+    --card: #FFFFFF;
+    --card-foreground: #0D0D0D;
+    --popover: #FFFFFF;
+    --popover-foreground: #0D0D0D;
+    --primary: #8B0000;
+    --primary-foreground: #FAF0E6;
+    --secondary: #D4AF37;
+    --secondary-foreground: #0D0D0D;
+    --muted: #f5e6d3;
+    --muted-foreground: #6d6d6d;
+    --accent: #2E5339;
+    --accent-foreground: #FAF0E6;
+    --destructive: #e94848;
+    --destructive-foreground: #FAF0E6;
+    --border: #e0ccb0;
+    --input: #e0ccb0;
+    --ring: #D4AF37;
+    --radius: 0.75rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading;
   }
 }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .royal-container {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .gold-text {
+    @apply bg-clip-text text-transparent bg-gold-gradient;
+  }
+
+  .royal-heading {
+    @apply font-display text-crimson-700 tracking-wider;
+  }
+
+  .royal-card {
+    @apply bg-white rounded-lg shadow-lg border border-marble-200 overflow-hidden 
+           hover:shadow-xl transition-all duration-300;
+  }
+
+  .royal-button {
+    @apply bg-crimson-700 text-marble-50 px-8 py-3 rounded-lg font-heading 
+           font-semibold text-lg tracking-wide hover:bg-crimson-800 
+           transition-all duration-300 shadow-lg hover:shadow-xl;
+  }
+
+  .gold-button {
+    @apply bg-gold-400 text-midnight-950 px-8 py-3 rounded-lg font-heading 
+           font-semibold text-lg tracking-wide hover:bg-gold-500 
+           transition-all duration-300 shadow-lg hover:shadow-xl;
+  }
+
+  .royal-divider {
+    @apply w-24 h-0.5 bg-gold-400 mx-auto;
+  }
+
+  .royal-section {
+    @apply py-16 md:py-24;
+  }
+
+  .shimmer {
+    background: linear-gradient(90deg, transparent 0%, rgba(212,175,55,0.3) 50%, transparent 100%);
+    background-size: 200% 100%;
+    animation: gold-shimmer 3s linear infinite;
+  }
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  .text-shadow-gold {
+    text-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
   }
+
+  .text-shadow-dark {
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FAF0E6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D4AF37;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #c49a20;
+}
+
+::selection {
+  background: rgba(139, 0, 0, 0.2);
+  color: #0D0D0D;
 }
