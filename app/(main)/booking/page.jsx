@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useMemo, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState, useMemo, useEffect, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   BedDouble, User, Sparkles, CreditCard,
@@ -10,8 +10,9 @@ import {
   Crown, Utensils, Car, Baby, Gem, Ticket, Flower2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { ROOM_TYPES, EXTRAS } from "@/lib/constants";
+import { EXTRAS } from "@/lib/constants";
 import { formatPrice } from "@/lib/formatters";
+import useAuthStore from "@/stores/authStore";
 
 const steps = [
   { id: 1, label: "Room & Dates", icon: BedDouble },
@@ -54,15 +55,22 @@ const roomImages = {
 
 function BookingContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const preselectedRoom = searchParams.get("room") || "";
+  const { user, profile } = useAuthStore();
+
+  const [availableRooms, setAvailableRooms] = useState([]);
+  const [roomsLoading, setRoomsLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
 
   const [step, setStep] = useState(1);
   const [booking, setBooking] = useState({
     roomId: preselectedRoom,
-    checkIn: "",
-    checkOut: "",
-    adults: 2,
-    children: 0,
+    checkIn: searchParams.get("checkIn") || "",
+    checkOut: searchParams.get("checkOut") || "",
+    adults: parseInt(searchParams.get("adults") || "2"),
+    children: parseInt(searchParams.get("children") || "0"),
     name: "",
     email: "",
     phone: "",
@@ -75,7 +83,36 @@ function BookingContent() {
   });
   const [addOnFilter, setAddOnFilter] = useState("All");
 
-  const selectedRoom = ROOM_TYPES.find((r) => r.id === booking.roomId);
+  // Fetch rooms from API
+  useEffect(() => {
+    async function loadRooms() {
+      try {
+        const res = await fetch("/api/rooms");
+        const data = await res.json();
+        if (res.ok) setAvailableRooms(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error("Failed to load rooms:", err);
+      } finally {
+        setRoomsLoading(false);
+      }
+    }
+    loadRooms();
+  }, []);
+
+  // Pre-fill guest details from auth profile
+  useEffect(() => {
+    if (profile) {
+      setBooking(prev => ({
+        ...prev,
+        name: prev.name || profile.full_name || "",
+        email: prev.email || profile.email || user?.email || "",
+        phone: prev.phone || profile.phone || "",
+        nationality: prev.nationality || profile.nationality || "",
+      }));
+    }
+  }, [profile, user]);
+
+  const selectedRoom = availableRooms.find((r) => r.slug === booking.roomId || r.id === booking.roomId);
 
   const updateBooking = (key, value) => {
     setBooking((prev) => ({ ...prev, [key]: value }));
@@ -94,7 +131,7 @@ function BookingContent() {
     ? Math.max(0, Math.ceil((new Date(booking.checkOut) - new Date(booking.checkIn)) / (1000 * 60 * 60 * 24)))
     : 0;
 
-  const roomTotal = selectedRoom ? selectedRoom.basePrice * nights : 0;
+  const roomTotal = selectedRoom ? (selectedRoom.base_price || selectedRoom.basePrice || 0) * nights : 0;
   const extrasTotal = booking.extras.reduce((sum, id) => {
     const extra = EXTRAS.find((e) => e.id === id);
     return sum + (extra ? extra.price : 0);
@@ -191,12 +228,21 @@ function BookingContent() {
                   <p className="text-midnight-400 font-body text-sm mb-6">Choose from our collection of royal accommodations</p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {ROOM_TYPES.map((room) => {
-                      const isSelected = booking.roomId === room.id;
+                  {roomsLoading ? (
+                    <div className="col-span-2 text-center py-12">
+                      <div className="inline-block w-8 h-8 border-3 border-gold-200 border-t-gold-600 rounded-full animate-spin mb-3" />
+                      <p className="text-midnight-400 font-body text-sm">Loading rooms...</p>
+                    </div>
+                  ) : availableRooms.map((room) => {
+                      const roomKey = room.slug || room.id;
+                      const isSelected = booking.roomId === roomKey || booking.roomId === room.id;
+                      const price = room.base_price || room.basePrice || 0;
+                      const roomImg = room.thumbnail || (room.images && room.images[0]) || roomImages[room.slug] || "";
+                      const roomSize = room.size_sqft ? `${room.size_sqft} sq ft` : room.size || "";
                       return (
                         <button
                           key={room.id}
-                          onClick={() => updateBooking("roomId", room.id)}
+                          onClick={() => updateBooking("roomId", roomKey)}
                           className={`text-left rounded-xl border-2 transition-all duration-300 overflow-hidden group ${
                             isSelected
                               ? "border-crimson-700 shadow-lg ring-2 ring-crimson-700/20"
@@ -204,7 +250,7 @@ function BookingContent() {
                           }`}
                         >
                           <div className="h-32 bg-cover bg-center relative"
-                            style={{ backgroundImage: `url('${roomImages[room.id] || ""}')` }}
+                            style={{ backgroundImage: `url('${roomImg}')` }}
                           >
                             <div className="absolute inset-0 bg-gradient-to-t from-midnight-950/70 to-transparent" />
                             {isSelected && (
@@ -214,24 +260,23 @@ function BookingContent() {
                             )}
                             <div className="absolute bottom-2 left-3">
                               <span className="text-gold-400 font-heading text-sm font-semibold">
-                                {formatPrice(room.basePrice)}<span className="text-marble-300 text-xs">/night</span>
+                                {formatPrice(price)}<span className="text-marble-300 text-xs">/night</span>
                               </span>
                             </div>
                           </div>
                           <div className="p-3">
                             <div className="flex items-center gap-2 mb-1">
-                              <span className="text-lg">{room.icon}</span>
                               <span className="font-heading font-semibold text-midnight-950 text-sm">{room.name}</span>
                             </div>
                             <div className="flex items-center gap-3 text-xs text-midnight-400 font-body">
                               <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {room.capacity}</span>
-                              <span>{room.size}</span>
+                              {roomSize && <span>{roomSize}</span>}
                             </div>
                             <div className="flex flex-wrap gap-1 mt-2">
-                              {room.amenities.slice(0, 3).map((a) => (
+                              {(room.amenities || []).slice(0, 3).map((a) => (
                                 <span key={a} className="text-[10px] bg-marble-100 text-midnight-500 px-1.5 py-0.5 rounded">{a}</span>
                               ))}
-                              {room.amenities.length > 3 && (
+                              {(room.amenities || []).length > 3 && (
                                 <span className="text-[10px] text-gold-600 px-1.5 py-0.5">+{room.amenities.length - 3} more</span>
                               )}
                             </div>
@@ -246,21 +291,21 @@ function BookingContent() {
                     <div className="mt-6 bg-crimson-50/50 border border-crimson-200/50 rounded-xl p-5">
                       <div className="flex items-start justify-between mb-3">
                         <div>
-                          <p className="font-heading font-semibold text-crimson-700 text-lg">{selectedRoom.icon} {selectedRoom.name}</p>
-                          <p className="text-midnight-500 text-sm font-body">{selectedRoom.description}</p>
+                          <p className="font-heading font-semibold text-crimson-700 text-lg">{selectedRoom.name}</p>
+                          <p className="text-midnight-500 text-sm font-body">{selectedRoom.short_description || selectedRoom.description}</p>
                         </div>
-                        <Link href={`/rooms/${selectedRoom.id}`} className="text-xs text-gold-600 hover:text-gold-700 font-heading underline whitespace-nowrap ml-4">
+                        <Link href={`/rooms/${selectedRoom.slug || selectedRoom.id}`} className="text-xs text-gold-600 hover:text-gold-700 font-heading underline whitespace-nowrap ml-4">
                           View Full Details →
                         </Link>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        {selectedRoom.amenities.map((a) => (
+                        {(selectedRoom.amenities || []).map((a) => (
                           <span key={a} className="text-xs bg-white text-midnight-600 px-2 py-1 rounded-full border border-marble-200">{a}</span>
                         ))}
                       </div>
-                      {selectedRoom.features && (
+                      {(selectedRoom.features || []).length > 0 && (
                         <div className="mt-3 flex flex-wrap gap-2">
-                          {selectedRoom.features.map((f) => (
+                          {(selectedRoom.features || []).map((f) => (
                             <span key={f} className="text-xs bg-gold-50 text-gold-700 px-2 py-1 rounded-full border border-gold-200">✦ {f}</span>
                           ))}
                         </div>
@@ -545,12 +590,12 @@ function BookingContent() {
                   {selectedRoom && (
                     <div className="flex gap-4 p-4 bg-marble-50 rounded-xl mb-5">
                       <div className="w-24 h-20 rounded-lg bg-cover bg-center flex-shrink-0"
-                        style={{ backgroundImage: `url('${roomImages[selectedRoom.id] || ""}')` }}
+                        style={{ backgroundImage: `url('${selectedRoom.thumbnail || (selectedRoom.images && selectedRoom.images[0]) || roomImages[selectedRoom.slug] || ""}')` }}
                       />
                       <div>
-                        <p className="font-heading font-semibold text-crimson-700">{selectedRoom.icon} {selectedRoom.name}</p>
-                        <p className="text-midnight-500 text-xs font-body">{selectedRoom.size} · Up to {selectedRoom.capacity} guests</p>
-                        <p className="text-gold-600 font-heading text-sm mt-1">{formatPrice(selectedRoom.basePrice)}/night × {nights} nights</p>
+                        <p className="font-heading font-semibold text-crimson-700">{selectedRoom.name}</p>
+                        <p className="text-midnight-500 text-xs font-body">{selectedRoom.size_sqft ? `${selectedRoom.size_sqft} sq ft` : selectedRoom.size} · Up to {selectedRoom.capacity} guests</p>
+                        <p className="text-gold-600 font-heading text-sm mt-1">{formatPrice(selectedRoom.base_price || selectedRoom.basePrice)}/night × {nights} nights</p>
                       </div>
                     </div>
                   )}
@@ -679,11 +724,47 @@ function BookingContent() {
                     </span>
                   </label>
 
-                  <Button variant="default" size="xl" className="w-full group relative overflow-hidden" disabled={!booking.agreeTerms}>
+                  <Button variant="default" size="xl" className="w-full group relative overflow-hidden" disabled={!booking.agreeTerms || submitting}
+                    onClick={async () => {
+                      setSubmitting(true);
+                      setSubmitError(null);
+                      try {
+                        const res = await fetch("/api/bookings", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            room_id: selectedRoom.id,
+                            check_in: booking.checkIn,
+                            check_out: booking.checkOut,
+                            guests: booking.adults + booking.children,
+                            guest_name: booking.name,
+                            guest_email: booking.email,
+                            guest_phone: booking.phone,
+                            special_requests: booking.specialRequests,
+                            extras: booking.extras,
+                            nights,
+                            room_total: roomTotal,
+                            extras_total: extrasTotal,
+                            tax: taxes,
+                            total_amount: grandTotal,
+                          }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.error || "Booking failed");
+                        router.push(`/booking/success?ref=${data.booking_ref || data.id}`);
+                      } catch (err) {
+                        setSubmitError(err.message);
+                      } finally {
+                        setSubmitting(false);
+                      }
+                    }}>
                     <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
                     <CreditCard className="w-5 h-5 mr-2 relative z-10" />
-                    <span className="relative z-10">Confirm & Pay {formatPrice(grandTotal)}</span>
+                    <span className="relative z-10">{submitting ? "Processing..." : `Confirm & Pay ${formatPrice(grandTotal)}`}</span>
                   </Button>
+                  {submitError && (
+                    <p className="text-crimson-600 text-sm font-body text-center mt-3">{submitError}</p>
+                  )}
                 </div>
               </div>
             )}
@@ -721,9 +802,9 @@ function BookingContent() {
                 {selectedRoom ? (
                   <>
                     <div className="bg-marble-50 rounded-xl p-4 mb-4">
-                      <p className="font-heading font-semibold text-crimson-700 mb-1">{selectedRoom.icon} {selectedRoom.name}</p>
-                      <p className="text-midnight-500 text-xs font-body">{selectedRoom.size} · Up to {selectedRoom.capacity} guests</p>
-                      <p className="text-gold-600 font-heading text-sm mt-1">{formatPrice(selectedRoom.basePrice)}/night</p>
+                      <p className="font-heading font-semibold text-crimson-700 mb-1">{selectedRoom.name}</p>
+                      <p className="text-midnight-500 text-xs font-body">{selectedRoom.size_sqft ? `${selectedRoom.size_sqft} sq ft` : selectedRoom.size} · Up to {selectedRoom.capacity} guests</p>
+                      <p className="text-gold-600 font-heading text-sm mt-1">{formatPrice(selectedRoom.base_price || selectedRoom.basePrice)}/night</p>
                     </div>
 
                     {booking.checkIn && booking.checkOut && nights > 0 && (

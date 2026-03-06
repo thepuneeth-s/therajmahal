@@ -2,22 +2,26 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Mail, ArrowRight, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { LogoModal, useLogoModal } from "@/components/ui/LogoModal";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const logoModal = useLogoModal();
 
   return (
     <div className="max-w-md mx-auto px-4">
       <div className="bg-white/5 backdrop-blur-xl border border-gold-400/20 rounded-2xl p-8 shadow-2xl">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-block">
-            <div className="w-16 h-16 bg-gold-gradient rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-lg">
-              🏰
+          <button onClick={logoModal.open} className="inline-block cursor-pointer">
+            <div className="w-16 h-16 rounded-full overflow-hidden mx-auto mb-4 shadow-lg hover:scale-110 transition-transform">
+              <Image src="/rajmahal-logo.png" alt="The Rajmahal Grand" width={64} height={64} className="w-full h-full object-cover" />
             </div>
-          </Link>
+          </button>
+          <LogoModal isOpen={logoModal.isOpen} onClose={logoModal.close} />
           <h1 className="font-display text-2xl text-gold-400 tracking-wider mb-1">
             {sent ? "Check Your Email" : "Reset Password"}
           </h1>

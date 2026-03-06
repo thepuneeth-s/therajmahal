@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { cn } from "../../lib/utils";
+import { LogoModal, useLogoModal } from "../ui/LogoModal";
 import {
   LayoutDashboard,
   CalendarCheck,
@@ -33,6 +35,7 @@ const sidebarLinks = [
 export default function AdminSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
+  const logoModal = useLogoModal();
 
   return (
     <aside
@@ -43,17 +46,18 @@ export default function AdminSidebar() {
     >
       {/* Logo */}
       <div className="p-6 border-b border-gold-400/10">
-        <Link href="/admin" className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gold-gradient rounded-full flex items-center justify-center text-xl flex-shrink-0">
-            🏰
-          </div>
+        <div className="flex items-center gap-3">
+          <button onClick={logoModal.open} className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 cursor-pointer hover:scale-110 transition-transform">
+            <Image src="/rajmahal-logo.png" alt="The Rajmahal Grand" width={40} height={40} className="w-full h-full object-cover" />
+          </button>
           {!collapsed && (
-            <div>
+            <Link href="/admin">
               <h2 className="font-display text-gold-400 text-sm tracking-wider">RAJMAHAL</h2>
               <p className="text-marble-500 text-[9px] tracking-wider uppercase">Admin Panel</p>
-            </div>
+            </Link>
           )}
-        </Link>
+        </div>
+        <LogoModal isOpen={logoModal.isOpen} onClose={logoModal.close} />
       </div>
 
       {/* Nav Links */}

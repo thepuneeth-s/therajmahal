@@ -126,6 +126,10 @@ module.exports = {
           "0%": { opacity: "0", transform: "translateY(20px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
+        "scale-in": {
+          "0%": { opacity: "0", transform: "scale(0.8)" },
+          "100%": { opacity: "1", transform: "scale(1)" },
+        },
         "slide-in": {
           "0%": { transform: "translateX(-100%)" },
           "100%": { transform: "translateX(0)" },
@@ -141,6 +145,7 @@ module.exports = {
       },
       animation: {
         "fade-in": "fade-in 0.6s ease-out forwards",
+        "scale-in": "scale-in 0.3s ease-out forwards",
         "slide-in": "slide-in 0.5s ease-out",
         "gold-shimmer": "gold-shimmer 3s linear infinite",
         float: "float 3s ease-in-out infinite",

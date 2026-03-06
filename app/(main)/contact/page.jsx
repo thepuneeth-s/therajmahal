@@ -79,7 +79,7 @@ export default function ContactPage() {
           <p className="text-gold-400 font-heading text-sm uppercase tracking-[0.3em] mb-3">Get in Touch</p>
           <h1 className="font-display text-4xl md:text-5xl text-marble-50 mb-4">Contact Us</h1>
           <p className="text-marble-400 font-body max-w-2xl mx-auto">
-            We're here to assist you with reservations, inquiries, and anything you need for your royal experience.
+            We&apos;re here to assist you with reservations, inquiries, and anything you need for your royal experience.
           </p>
         </div>
       </section>

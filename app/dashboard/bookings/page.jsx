@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -15,77 +16,44 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
-
-const MOCK_BOOKINGS = [
-  {
-    id: "BK-2024-001",
-    room: "Maharaja Suite",
-    checkIn: "2024-12-28",
-    checkOut: "2024-12-31",
-    status: "confirmed",
-    guests: 2,
-    total: 89700,
-    image: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=400",
-  },
-  {
-    id: "BK-2024-002",
-    room: "Royal Heritage Room",
-    checkIn: "2024-11-15",
-    checkOut: "2024-11-18",
-    status: "completed",
-    guests: 2,
-    total: 35700,
-    image: "https://images.unsplash.com/photo-1590490360182-c33d955c4644?w=400",
-  },
-  {
-    id: "BK-2024-003",
-    room: "Palace Courtyard Suite",
-    checkIn: "2024-10-01",
-    checkOut: "2024-10-04",
-    status: "completed",
-    guests: 3,
-    total: 62700,
-    image: "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=400",
-  },
-  {
-    id: "BK-2024-004",
-    room: "Zenana Garden Room",
-    checkIn: "2024-09-10",
-    checkOut: "2024-09-12",
-    status: "cancelled",
-    guests: 1,
-    total: 19900,
-    image: "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=400",
-  },
-  {
-    id: "BK-2024-005",
-    room: "Diwan-i-Khas Grand Suite",
-    checkIn: "2024-08-20",
-    checkOut: "2024-08-25",
-    status: "completed",
-    guests: 2,
-    total: 174500,
-    image: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=400",
-  },
-];
+import useAuthStore from "@/stores/authStore";
 
 const STATUS_MAP = {
   all: "All Bookings",
   confirmed: "Confirmed",
   pending: "Pending",
-  completed: "Completed",
+  "checked-out": "Completed",
   cancelled: "Cancelled",
 };
 
 export default function BookingsPage() {
+  const { user } = useAuthStore();
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
 
-  const filtered = MOCK_BOOKINGS.filter((b) => {
+  useEffect(() => {
+    async function loadBookings() {
+      if (!user) return;
+      try {
+        const res = await fetch(`/api/bookings?userId=${user.id}`);
+        const data = await res.json();
+        if (res.ok) setBookings(Array.isArray(data) ? data : data.bookings || []);
+      } catch (err) {
+        console.error("Failed to load bookings:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadBookings();
+  }, [user]);
+
+  const filtered = bookings.filter((b) => {
     const matchesFilter = filter === "all" || b.status === filter;
     const matchesSearch =
-      b.id.toLowerCase().includes(search.toLowerCase()) ||
-      b.room.toLowerCase().includes(search.toLowerCase());
+      (b.booking_ref || "").toLowerCase().includes(search.toLowerCase()) ||
+      (b.rooms?.name || "").toLowerCase().includes(search.toLowerCase());
     return matchesFilter && matchesSearch;
   });
 
@@ -136,24 +104,35 @@ export default function BookingsPage() {
 
       {/* Bookings List */}
       <div className="space-y-4">
-        {filtered.length > 0 ? (
+        {loading ? (
+          <Card className="border-gold-200/50">
+            <CardContent className="p-12 text-center">
+              <div className="inline-block w-10 h-10 border-4 border-gold-200 border-t-gold-600 rounded-full animate-spin mb-3" />
+              <p className="text-marble-500 font-body">Loading your bookings...</p>
+            </CardContent>
+          </Card>
+        ) : filtered.length > 0 ? (
           filtered.map((booking) => (
             <Card key={booking.id} className="border-gold-200/50 hover:shadow-md transition-shadow overflow-hidden">
               <div className="flex flex-col sm:flex-row">
+                {(booking.rooms?.thumbnail || booking.rooms?.images?.[0]) && (
                 <div className="sm:w-40 h-40 sm:h-auto relative">
-                  <img
-                    src={booking.image}
-                    alt={booking.room}
-                    className="w-full h-full object-cover"
+                  <Image
+                    src={booking.rooms?.thumbnail || booking.rooms?.images?.[0]}
+                    alt={booking.rooms?.name || "Room"}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 640px) 100vw, 160px"
                   />
                 </div>
+                )}
                 <CardContent className="p-5 flex-1">
                   <div className="flex items-start justify-between mb-3">
                     <div>
-                      <h3 className="font-display text-lg text-midnight-900">{booking.room}</h3>
-                      <p className="text-xs text-marble-500 font-body">Ref: {booking.id}</p>
+                      <h3 className="font-display text-lg text-midnight-900">{booking.rooms?.name || "Room"}</h3>
+                      <p className="text-xs text-marble-500 font-body">Ref: {booking.booking_ref || booking.id}</p>
                     </div>
-                    <Badge variant={booking.status === "completed" ? "available" : booking.status === "confirmed" ? "confirmed" : booking.status === "cancelled" ? "cancelled" : "pending"}>
+                    <Badge variant={booking.status === "checked-out" ? "available" : booking.status === "confirmed" ? "confirmed" : booking.status === "cancelled" ? "cancelled" : "pending"}>
                       {booking.status}
                     </Badge>
                   </div>
@@ -161,13 +140,13 @@ export default function BookingsPage() {
                     <div>
                       <p className="text-xs text-marble-500 uppercase tracking-wider mb-1">Check-in</p>
                       <p className="font-heading text-sm text-midnight-800">
-                        {new Date(booking.checkIn).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                        {new Date(booking.check_in).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                       </p>
                     </div>
                     <div>
                       <p className="text-xs text-marble-500 uppercase tracking-wider mb-1">Check-out</p>
                       <p className="font-heading text-sm text-midnight-800">
-                        {new Date(booking.checkOut).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                        {new Date(booking.check_out).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                       </p>
                     </div>
                     <div>
@@ -176,18 +155,19 @@ export default function BookingsPage() {
                     </div>
                     <div>
                       <p className="text-xs text-marble-500 uppercase tracking-wider mb-1">Total</p>
-                      <p className="font-display text-crimson-700">₹{booking.total.toLocaleString()}</p>
+                      <p className="font-display text-crimson-700">₹{(booking.total_amount || 0).toLocaleString()}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Link href={`/dashboard/bookings/${booking.id}`}>
-                      <Button variant="outline" size="sm">
-                        View Details <ArrowRight className="w-4 h-4 ml-1" />
-                      </Button>
-                    </Link>
-                    {booking.status === "completed" && (
-                      <Button variant="ghost" size="sm">
-                        <Download className="w-4 h-4 mr-1" /> Invoice
+                    {booking.status === "confirmed" && (
+                      <Button variant="outline" size="sm" onClick={async () => {
+                        if (!confirm("Cancel this booking?")) return;
+                        try {
+                          await fetch(`/api/bookings/${booking.id}`, { method: "DELETE" });
+                          setBookings(prev => prev.map(b => b.id === booking.id ? { ...b, status: "cancelled" } : b));
+                        } catch (err) { console.error(err); }
+                      }}>
+                        Cancel Booking
                       </Button>
                     )}
                   </div>

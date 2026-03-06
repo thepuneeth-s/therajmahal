@@ -1,21 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Star, Search, Eye, Trash2, Reply, CheckCircle, XCircle, MoreHorizontal } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Star, Search, Trash2, Reply, CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
-
-const REVIEWS = [
-  { id: 1, guest: "Priya Sharma", room: "Maharaja Suite", rating: 5, date: "Dec 25, 2024", status: "published", text: "An absolutely magical experience. The Maharaja Suite exceeded all our expectations. The staff was incredibly attentive and the palace ambiance is truly one of a kind. Will definitely return!" },
-  { id: 2, guest: "Rahul Verma", room: "Royal Heritage Room", rating: 4, date: "Dec 22, 2024", status: "published", text: "Beautiful room with authentic heritage feel. The courtyard dining was memorable. Only suggestion: the WiFi could be faster. Otherwise, a wonderful stay." },
-  { id: 3, guest: "Sarah Johnson", room: "Diwan-i-Khas Suite", rating: 5, date: "Dec 20, 2024", status: "pending", text: "I've stayed at luxury hotels worldwide and The Rajmahal Grand is truly in a league of its own. The attention to detail, the history, and the warmth of the staff are unmatched." },
-  { id: 4, guest: "Amit Patel", room: "Zenana Garden Room", rating: 3, date: "Dec 18, 2024", status: "published", text: "Nice room but the garden view was partially obstructed by construction. The spa was excellent though and the breakfast spread was impressive." },
-  { id: 5, guest: "Elena Romano", room: "Palace Courtyard Suite", rating: 5, date: "Dec 15, 2024", status: "published", text: "Perfetto! Every moment was like living in a fairy tale. The royal treatment from check-in to check-out was simply magnificent. Bravo!" },
-  { id: 6, guest: "James Wilson", room: "Maharaja Suite", rating: 4, date: "Dec 12, 2024", status: "pending", text: "Outstanding property with rich history. The food was incredible - especially the tasting menu at Durbar. Room was spacious and beautifully decorated." },
-  { id: 7, guest: "Ananya Das", room: "Royal Heritage Room", rating: 2, date: "Dec 10, 2024", status: "flagged", text: "Disappointed with the maintenance of the room. AC was not working properly and we had to call twice for towels. Expected better for the price." },
-];
 
 const RATING_COLORS = {
   5: "text-green-600 bg-green-50",
@@ -26,31 +16,81 @@ const RATING_COLORS = {
 };
 
 export default function AdminReviewsPage() {
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [expandedId, setExpandedId] = useState(null);
 
-  const filtered = REVIEWS.filter((r) => {
-    const matchesSearch = r.guest.toLowerCase().includes(search.toLowerCase()) || r.text.toLowerCase().includes(search.toLowerCase());
+  const fetchReviews = useCallback(async () => {
+    try {
+      const res = await fetch("/api/reviews?status=all&limit=100");
+      const data = await res.json();
+      setReviews(data.reviews || []);
+    } catch (err) {
+      console.error("Failed to fetch reviews:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchReviews(); }, [fetchReviews]);
+
+  const handleStatusUpdate = async (id, newStatus) => {
+    try {
+      await fetch(`/api/reviews/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      fetchReviews();
+    } catch (err) {
+      console.error("Failed to update review:", err);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!confirm("Are you sure you want to delete this review?")) return;
+    try {
+      await fetch(`/api/reviews/${id}`, { method: "DELETE" });
+      fetchReviews();
+    } catch (err) {
+      console.error("Failed to delete review:", err);
+    }
+  };
+
+  const filtered = reviews.filter((r) => {
+    const guestName = r.profiles?.full_name || "";
+    const reviewText = r.comment || r.text || "";
+    const matchesSearch = guestName.toLowerCase().includes(search.toLowerCase()) || reviewText.toLowerCase().includes(search.toLowerCase());
     const matchesStatus = statusFilter === "all" || r.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
-  const avgRating = (REVIEWS.reduce((s, r) => s + r.rating, 0) / REVIEWS.length).toFixed(1);
+  const avgRating = reviews.length > 0
+    ? (reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length).toFixed(1)
+    : "0.0";
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 animate-spin text-crimson-700" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl text-midnight-900">Reviews Management</h1>
-          <p className="text-marble-500 text-sm font-body">{REVIEWS.length} total reviews • {avgRating} avg rating</p>
+          <p className="text-marble-500 text-sm font-body">{reviews.length} total reviews • {avgRating} avg rating</p>
         </div>
       </div>
 
       {/* Rating Summary */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {[5, 4, 3, 2, 1].map((rating) => {
-          const count = REVIEWS.filter((r) => r.rating === rating).length;
+          const count = reviews.filter((r) => r.rating === rating).length;
           return (
             <Card key={rating} className="border-gold-200/50">
               <CardContent className="p-4 text-center">
@@ -75,7 +115,7 @@ export default function AdminReviewsPage() {
             <Input placeholder="Search reviews..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
           </div>
           <div className="flex gap-2">
-            {["all", "published", "pending", "flagged"].map((s) => (
+            {["all", "approved", "pending", "rejected"].map((s) => (
               <button
                 key={s}
                 onClick={() => setStatusFilter(s)}
@@ -92,52 +132,67 @@ export default function AdminReviewsPage() {
 
       {/* Reviews List */}
       <div className="space-y-4">
-        {filtered.map((review) => (
-          <Card key={review.id} className={`border-gold-200/50 ${review.status === "flagged" ? "border-red-300 bg-red-50/30" : ""}`}>
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-crimson-700 to-crimson-900 rounded-full flex items-center justify-center text-marble-50 text-xs font-display">
-                    {review.guest.split(" ").map((n) => n[0]).join("")}
+        {filtered.map((review) => {
+          const guestName = review.profiles?.full_name || "Anonymous";
+          const roomName = review.rooms?.name || "—";
+          const reviewText = review.comment || review.text || "";
+          const reviewDate = review.created_at
+            ? new Date(review.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+            : "—";
+
+          return (
+            <Card key={review.id} className={`border-gold-200/50 ${review.status === "rejected" ? "border-red-300 bg-red-50/30" : ""}`}>
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-gradient-to-br from-crimson-700 to-crimson-900 rounded-full flex items-center justify-center text-marble-50 text-xs font-display">
+                      {guestName.split(" ").map((n) => n[0]).join("")}
+                    </div>
+                    <div>
+                      <p className="font-heading text-sm text-midnight-900">{guestName}</p>
+                      <p className="text-xs text-marble-500 font-body">{roomName} • {reviewDate}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-heading text-sm text-midnight-900">{review.guest}</p>
-                    <p className="text-xs text-marble-500 font-body">{review.room} • {review.date}</p>
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2 py-1 rounded-full text-xs font-heading flex items-center gap-1 ${RATING_COLORS[review.rating] || "bg-gray-50 text-gray-600"}`}>
+                      <Star className="w-3 h-3 fill-current" /> {review.rating}.0
+                    </span>
+                    <Badge variant={review.status === "approved" ? "available" : review.status === "pending" ? "pending" : "cancelled"}>
+                      {review.status}
+                    </Badge>
                   </div>
                 </div>
+                {review.title && <p className="text-sm font-heading text-midnight-800 mb-1">{review.title}</p>}
+                <p className="text-sm text-midnight-700 font-body leading-relaxed mb-4">{reviewText}</p>
                 <div className="flex items-center gap-2">
-                  <span className={`px-2 py-1 rounded-full text-xs font-heading flex items-center gap-1 ${RATING_COLORS[review.rating]}`}>
-                    <Star className="w-3 h-3 fill-current" /> {review.rating}.0
-                  </span>
-                  <Badge variant={review.status === "published" ? "available" : review.status === "pending" ? "pending" : "cancelled"}>
-                    {review.status}
-                  </Badge>
+                  {review.status === "pending" && (
+                    <>
+                      <Button variant="default" size="sm" onClick={() => handleStatusUpdate(review.id, "approved")}>
+                        <CheckCircle className="w-3 h-3 mr-1" /> Approve
+                      </Button>
+                      <Button variant="destructive" size="sm" onClick={() => handleStatusUpdate(review.id, "rejected")}>
+                        <XCircle className="w-3 h-3 mr-1" /> Reject
+                      </Button>
+                    </>
+                  )}
+                  {review.status === "rejected" && (
+                    <Button variant="ghost" size="sm" className="text-red-600" onClick={() => handleDelete(review.id)}>
+                      <Trash2 className="w-3 h-3 mr-1" /> Remove
+                    </Button>
+                  )}
+                  {review.status === "approved" && (
+                    <Button variant="outline" size="sm" onClick={() => handleStatusUpdate(review.id, "pending")}>
+                      Unpublish
+                    </Button>
+                  )}
                 </div>
-              </div>
-              <p className="text-sm text-midnight-700 font-body leading-relaxed mb-4">{review.text}</p>
-              <div className="flex items-center gap-2">
-                {review.status === "pending" && (
-                  <>
-                    <Button variant="default" size="sm">
-                      <CheckCircle className="w-3 h-3 mr-1" /> Approve
-                    </Button>
-                    <Button variant="destructive" size="sm">
-                      <XCircle className="w-3 h-3 mr-1" /> Reject
-                    </Button>
-                  </>
-                )}
-                <Button variant="outline" size="sm">
-                  <Reply className="w-3 h-3 mr-1" /> Reply
-                </Button>
-                {review.status === "flagged" && (
-                  <Button variant="ghost" size="sm" className="text-red-600">
-                    <Trash2 className="w-3 h-3 mr-1" /> Remove
-                  </Button>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </CardContent>
+            </Card>
+          );
+        })}
+        {filtered.length === 0 && (
+          <div className="text-center py-12 text-marble-500 font-body">No reviews found</div>
+        )}
       </div>
     </div>
   );

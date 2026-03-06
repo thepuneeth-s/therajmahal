@@ -1,10 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Search, Calendar, Users, ChevronDown } from "lucide-react";
+import Image from "next/image";
+import { Search, Calendar, Users, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "../ui/Button";
+
+const HERO_IMAGES = [
+  { src: "/assets/roayl2.avif", alt: "Royal heritage" },
+  { src: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1920&q=80", alt: "Hotel exterior" },
+  { src: "/assets/royal.avif", alt: "Royal palace view" },
+  { src: "/assets/royal3.avif", alt: "Royal architecture" },
+  { src: "/assets/royal4.avif", alt: "Royal grandeur" },
+];
 
 export default function HeroSection() {
   const router = useRouter();
@@ -12,6 +21,40 @@ export default function HeroSection() {
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(2);
   const [wantMore, setWantMore] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [direction, setDirection] = useState("right"); // "right" = next, "left" = prev
+  const [animating, setAnimating] = useState(false);
+  const timerRef = useRef(null);
+
+  const goTo = useCallback((index, dir) => {
+    if (animating || index === current) return;
+    setDirection(dir);
+    setAnimating(true);
+    setCurrent(index);
+    // Animation completes via CSS transition (1s)
+    setTimeout(() => setAnimating(false), 1000);
+  }, [animating, current]);
+
+  const goNext = useCallback(() => {
+    goTo((current + 1) % HERO_IMAGES.length, "right");
+  }, [current, goTo]);
+
+  const goPrev = useCallback(() => {
+    goTo((current - 1 + HERO_IMAGES.length) % HERO_IMAGES.length, "left");
+  }, [current, goTo]);
+
+  // Auto-advance every 5s
+  useEffect(() => {
+    timerRef.current = setInterval(goNext, 5000);
+    return () => clearInterval(timerRef.current);
+  }, [goNext]);
+
+  // Reset timer on manual navigation
+  const handleManual = useCallback((index, dir) => {
+    clearInterval(timerRef.current);
+    goTo(index, dir);
+    timerRef.current = setInterval(goNext, 5000);
+  }, [goTo, goNext]);
 
   const handleCheckAvailability = () => {
     const params = new URLSearchParams();
@@ -28,17 +71,49 @@ export default function HeroSection() {
 
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      {/* Background */}
+      {/* Background Slideshow */}
       <div className="absolute inset-0 z-0">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{
-            backgroundImage: `url('https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1920&q=80')`,
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-midnight-950/80 via-midnight-950/60 to-midnight-950/90" />
+        {HERO_IMAGES.map((img, i) => {
+          let translateClass = "";
+          if (i === current) {
+            translateClass = "translate-x-0 opacity-100 z-[2]";
+          } else if (animating) {
+            if (direction === "right") {
+              translateClass = i === (current - 1 + HERO_IMAGES.length) % HERO_IMAGES.length
+                ? "-translate-x-full opacity-0 z-[1]"
+                : "translate-x-full opacity-0 z-[1]";
+            } else {
+              translateClass = i === (current + 1) % HERO_IMAGES.length
+                ? "translate-x-full opacity-0 z-[1]"
+                : "-translate-x-full opacity-0 z-[1]";
+            }
+          } else {
+            translateClass = "translate-x-full opacity-0 z-[1]";
+          }
+
+          return (
+            <div
+              key={i}
+              className={`absolute inset-0 transition-all duration-1000 ease-[cubic-bezier(0.4,0,0.2,1)] ${translateClass}`}
+            >
+              <Image
+                src={img.src}
+                alt={img.alt}
+                fill
+                className="object-cover object-center"
+                sizes="100vw"
+                priority={i === 0}
+                quality={90}
+              />
+            </div>
+          );
+        })}
+
+        {/* Gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-b from-midnight-950/80 via-midnight-950/60 to-midnight-950/90 z-[3]" />
+
         {/* Decorative Patterns */}
-        <div className="absolute inset-0 opacity-5">
+        <div className="absolute inset-0 opacity-5 z-[3]">
           <div className="absolute top-0 left-0 w-full h-full bg-repeat" style={{
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0L60 30L30 60L0 30z' fill='%23D4AF37' fill-opacity='0.3'/%3E%3C/svg%3E")`,
             backgroundSize: "60px 60px",
@@ -46,13 +121,44 @@ export default function HeroSection() {
         </div>
       </div>
 
+      {/* Arrow Buttons */}
+      <button
+        onClick={() => handleManual((current - 1 + HERO_IMAGES.length) % HERO_IMAGES.length, "left")}
+        className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-20 group"
+        aria-label="Previous slide"
+      >
+        <div className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-midnight-950/30 backdrop-blur-md border border-marble-50/20 flex items-center justify-center group-hover:bg-midnight-950/50 group-hover:border-gold-400/40 group-hover:scale-110 transition-all duration-300">
+          <ChevronLeft className="w-5 h-5 md:w-6 md:h-6 text-marble-50/80 group-hover:text-gold-400 transition-colors" />
+        </div>
+      </button>
+      <button
+        onClick={() => handleManual((current + 1) % HERO_IMAGES.length, "right")}
+        className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-20 group"
+        aria-label="Next slide"
+      >
+        <div className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-midnight-950/30 backdrop-blur-md border border-marble-50/20 flex items-center justify-center group-hover:bg-midnight-950/50 group-hover:border-gold-400/40 group-hover:scale-110 transition-all duration-300">
+          <ChevronRight className="w-5 h-5 md:w-6 md:h-6 text-marble-50/80 group-hover:text-gold-400 transition-colors" />
+        </div>
+      </button>
+
+      {/* Slide indicators */}
+      <div className="absolute bottom-28 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2.5">
+        {HERO_IMAGES.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => handleManual(i, i > current ? "right" : "left")}
+            className={`transition-all duration-500 rounded-full ${
+              i === current
+                ? "w-9 h-2.5 bg-gold-400 shadow-lg shadow-gold-400/30"
+                : "w-2.5 h-2.5 bg-marble-50/30 hover:bg-marble-50/60"
+            }`}
+            aria-label={`Go to slide ${i + 1}`}
+          />
+        ))}
+      </div>
+
       {/* Content */}
       <div className="relative z-10 royal-container text-center py-32">
-        {/* Crown Emblem */}
-        <div className="mb-6 animate-float">
-          <span className="text-7xl">🏰</span>
-        </div>
-
         {/* Hotel Name */}
         <div className="mb-3">
           <span className="text-gold-400 font-heading text-sm tracking-[0.5em] uppercase">

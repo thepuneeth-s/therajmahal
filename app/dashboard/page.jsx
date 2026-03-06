@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   CalendarDays,
@@ -17,46 +18,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-
-const MOCK_USER = {
-  name: "Arjun Mehta",
-  email: "arjun@example.com",
-  loyaltyTier: "Gold",
-  loyaltyPoints: 4250,
-  totalStays: 12,
-  memberSince: "Jan 2023",
-};
-
-const MOCK_UPCOMING = [
-  {
-    id: "BK-2024-001",
-    room: "Maharaja Suite",
-    checkIn: "2024-12-28",
-    checkOut: "2024-12-31",
-    status: "confirmed",
-    image: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=800",
-    total: 89700,
-  },
-];
-
-const MOCK_RECENT = [
-  {
-    id: "BK-2024-002",
-    room: "Royal Heritage Room",
-    checkIn: "2024-11-15",
-    checkOut: "2024-11-18",
-    status: "completed",
-    total: 35700,
-  },
-  {
-    id: "BK-2024-003",
-    room: "Palace Courtyard Suite",
-    checkIn: "2024-10-01",
-    checkOut: "2024-10-04",
-    status: "completed",
-    total: 62700,
-  },
-];
+import useAuthStore from "@/stores/authStore";
 
 const TIER_COLORS = {
   Bronze: "text-amber-700 bg-amber-100",
@@ -66,6 +28,41 @@ const TIER_COLORS = {
 };
 
 export default function DashboardPage() {
+  const { user, profile } = useAuthStore();
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function load() {
+      if (!user) return;
+      try {
+        const res = await fetch(`/api/bookings?userId=${user.id}`);
+        const data = await res.json();
+        if (res.ok) setBookings(Array.isArray(data) ? data : data.bookings || []);
+      } catch (err) {
+        console.error("Failed to load bookings:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, [user]);
+
+  const displayName = profile?.full_name || user?.email?.split("@")[0] || "Guest";
+  const tier = profile?.loyalty_tier || "Bronze";
+  const points = profile?.loyalty_points || 0;
+  const totalStays = profile?.total_stays || 0;
+  const memberSince = profile?.created_at
+    ? new Date(profile.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" })
+    : "";
+
+  const now = new Date().toISOString().split("T")[0];
+  const upcoming = bookings.filter(
+    (b) => b.check_in >= now && (b.status === "confirmed" || b.status === "pending")
+  );
+  const recent = bookings.filter(
+    (b) => b.check_out < now || b.status === "checked-out"
+  ).slice(0, 3);
   return (
     <div className="space-y-8">
       {/* Welcome Banner */}
@@ -73,24 +70,26 @@ export default function DashboardPage() {
         <div className="absolute inset-0 opacity-10 bg-[url('/pattern-royal.svg')]" />
         <div className="relative z-10">
           <p className="text-gold-400 font-body text-sm mb-1 uppercase tracking-wider">Welcome back</p>
-          <h1 className="font-display text-3xl md:text-4xl text-marble-50 mb-2">{MOCK_USER.name}</h1>
+          <h1 className="font-display text-3xl md:text-4xl text-marble-50 mb-2">{displayName}</h1>
           <div className="flex flex-wrap items-center gap-4 mt-4">
-            <span className={`px-3 py-1 rounded-full text-xs font-heading ${TIER_COLORS[MOCK_USER.loyaltyTier]}`}>
+            <span className={`px-3 py-1 rounded-full text-xs font-heading ${TIER_COLORS[tier]}`}>
               <Crown className="w-3 h-3 inline mr-1" />
-              {MOCK_USER.loyaltyTier} Member
+              {tier} Member
             </span>
             <span className="text-marble-400 text-sm font-body">
               <Star className="w-4 h-4 inline mr-1 text-gold-400" />
-              {MOCK_USER.loyaltyPoints.toLocaleString()} points
+              {points.toLocaleString('en-IN')} points
             </span>
             <span className="text-marble-400 text-sm font-body">
               <Bed className="w-4 h-4 inline mr-1" />
-              {MOCK_USER.totalStays} stays
+              {totalStays} stays
             </span>
+            {memberSince && (
             <span className="text-marble-400 text-sm font-body">
               <Clock className="w-4 h-4 inline mr-1" />
-              Member since {MOCK_USER.memberSince}
+              Member since {memberSince}
             </span>
+            )}
           </div>
         </div>
       </div>
@@ -104,7 +103,7 @@ export default function DashboardPage() {
             </div>
             <div>
               <p className="text-xs text-marble-500 font-body">Upcoming</p>
-              <p className="text-2xl font-display text-midnight-900">1</p>
+              <p className="text-2xl font-display text-midnight-900">{upcoming.length}</p>
             </div>
           </CardContent>
         </Card>
@@ -115,7 +114,7 @@ export default function DashboardPage() {
             </div>
             <div>
               <p className="text-xs text-marble-500 font-body">Total Stays</p>
-              <p className="text-2xl font-display text-midnight-900">{MOCK_USER.totalStays}</p>
+              <p className="text-2xl font-display text-midnight-900">{totalStays}</p>
             </div>
           </CardContent>
         </Card>
@@ -126,7 +125,7 @@ export default function DashboardPage() {
             </div>
             <div>
               <p className="text-xs text-marble-500 font-body">Loyalty Points</p>
-              <p className="text-2xl font-display text-midnight-900">{MOCK_USER.loyaltyPoints.toLocaleString()}</p>
+              <p className="text-2xl font-display text-midnight-900">{points.toLocaleString('en-IN')}</p>
             </div>
           </CardContent>
         </Card>
@@ -154,36 +153,47 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          {MOCK_UPCOMING.length > 0 ? (
-            MOCK_UPCOMING.map((booking) => (
+          {loading ? (
+            <Card className="border-gold-200/50">
+              <CardContent className="p-12 text-center">
+                <div className="inline-block w-8 h-8 border-3 border-gold-200 border-t-gold-600 rounded-full animate-spin mb-3" />
+                <p className="text-marble-500 font-body">Loading bookings...</p>
+              </CardContent>
+            </Card>
+          ) : upcoming.length > 0 ? (
+            upcoming.slice(0, 2).map((booking) => (
               <Card key={booking.id} className="overflow-hidden border-gold-200/50">
                 <div className="flex flex-col md:flex-row">
+                  {(booking.rooms?.thumbnail || booking.rooms?.images?.[0]) && (
                   <div className="md:w-64 h-48 md:h-auto relative">
-                    <img
-                      src={booking.image}
-                      alt={booking.room}
-                      className="w-full h-full object-cover"
+                    <Image
+                      src={booking.rooms?.thumbnail || booking.rooms?.images?.[0]}
+                      alt={booking.rooms?.name || "Room"}
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 768px) 100vw, 256px"
                     />
                     <Badge variant="confirmed" className="absolute top-3 left-3">
                       {booking.status}
                     </Badge>
                   </div>
+                  )}
                   <CardContent className="p-6 flex-1">
-                    <h3 className="font-display text-xl text-midnight-900 mb-1">{booking.room}</h3>
-                    <p className="text-sm text-marble-500 font-body mb-4">Booking Ref: {booking.id}</p>
+                    <h3 className="font-display text-xl text-midnight-900 mb-1">{booking.rooms?.name || "Room"}</h3>
+                    <p className="text-sm text-marble-500 font-body mb-4">Booking Ref: {booking.booking_ref || booking.id}</p>
                     <div className="grid grid-cols-2 gap-4 mb-4">
                       <div>
                         <p className="text-xs text-marble-500 uppercase tracking-wider">Check-in</p>
-                        <p className="font-heading text-midnight-900">{new Date(booking.checkIn).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+                        <p className="font-heading text-midnight-900">{new Date(booking.check_in).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                       </div>
                       <div>
                         <p className="text-xs text-marble-500 uppercase tracking-wider">Check-out</p>
-                        <p className="font-heading text-midnight-900">{new Date(booking.checkOut).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+                        <p className="font-heading text-midnight-900">{new Date(booking.check_out).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                       </div>
                     </div>
                     <div className="flex items-center justify-between">
-                      <p className="text-lg font-display text-crimson-700">₹{booking.total.toLocaleString()}</p>
-                      <Link href={`/dashboard/bookings/${booking.id}`}>
+                      <p className="text-lg font-display text-crimson-700">₹{(booking.total_amount || 0).toLocaleString()}</p>
+                      <Link href={`/dashboard/bookings`}>
                         <Button variant="outline" size="sm">
                           View Details <ArrowRight className="w-4 h-4 ml-1" />
                         </Button>
@@ -208,7 +218,7 @@ export default function DashboardPage() {
           {/* Recent Bookings */}
           <h2 className="font-display text-xl text-midnight-900 mt-8">Recent Stays</h2>
           <div className="space-y-3">
-            {MOCK_RECENT.map((booking) => (
+            {recent.length > 0 ? recent.map((booking) => (
               <Card key={booking.id} className="border-gold-200/50 hover:shadow-md transition-shadow">
                 <CardContent className="p-4 flex items-center justify-between">
                   <div className="flex items-center gap-4">
@@ -216,21 +226,23 @@ export default function DashboardPage() {
                       <Bed className="w-5 h-5 text-midnight-600" />
                     </div>
                     <div>
-                      <p className="font-heading text-midnight-900">{booking.room}</p>
+                      <p className="font-heading text-midnight-900">{booking.rooms?.name || "Room"}</p>
                       <p className="text-xs text-marble-500 font-body">
-                        {new Date(booking.checkIn).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                        {new Date(booking.check_in).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
                         {" – "}
-                        {new Date(booking.checkOut).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                        {new Date(booking.check_out).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-display text-midnight-900">₹{booking.total.toLocaleString()}</p>
+                    <p className="font-display text-midnight-900">₹{(booking.total_amount || 0).toLocaleString('en-IN')}</p>
                     <Badge variant="available" className="text-xs">{booking.status}</Badge>
                   </div>
                 </CardContent>
               </Card>
-            ))}
+            )) : (
+              <p className="text-marble-500 font-body text-sm text-center py-4">No past stays yet</p>
+            )}
           </div>
         </div>
 
@@ -245,7 +257,7 @@ export default function DashboardPage() {
                 <Crown className="w-6 h-6 text-gold-400" />
               </div>
               <p className="text-3xl font-display text-marble-50 mb-1">
-                {MOCK_USER.loyaltyPoints.toLocaleString()}
+                {points.toLocaleString('en-IN')}
               </p>
               <p className="text-marble-400 text-sm font-body mb-4">Available Points</p>
               <div className="w-full bg-marble-50/10 rounded-full h-2 mb-2">

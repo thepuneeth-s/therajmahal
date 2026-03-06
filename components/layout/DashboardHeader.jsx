@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Bell, Search, User, CalendarCheck, Heart, Crown, LogOut } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { LogoModal, useLogoModal } from "../ui/LogoModal";
 
 const dashboardLinks = [
   { label: "Dashboard", href: "/dashboard", icon: Crown },
@@ -14,18 +16,24 @@ const dashboardLinks = [
 
 export default function DashboardHeader() {
   const pathname = usePathname();
+  const logoModal = useLogoModal();
 
   return (
     <header className="bg-white border-b border-marble-200 sticky top-0 z-30">
       <div className="royal-container">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-2xl">🏰</span>
-            <span className="font-display text-crimson-700 text-sm tracking-wider hidden sm:block">
-              RAJMAHAL
-            </span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <button onClick={logoModal.open} className="w-8 h-8 rounded-full overflow-hidden cursor-pointer hover:scale-110 transition-transform">
+              <Image src="/rajmahal-logo.png" alt="The Rajmahal Grand" width={32} height={32} className="w-full h-full object-cover" />
+            </button>
+            <Link href="/">
+              <span className="font-display text-crimson-700 text-sm tracking-wider hidden sm:block">
+                RAJMAHAL
+              </span>
+            </Link>
+          </div>
+          <LogoModal isOpen={logoModal.isOpen} onClose={logoModal.close} />
 
           {/* Nav */}
           <div className="hidden md:flex items-center gap-1">

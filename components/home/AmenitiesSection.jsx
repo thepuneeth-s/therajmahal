@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { FadeIn, ScaleIn } from "../ui/ScrollAnimations";
 import { AMENITIES } from "../../lib/constants";
 
 const amenityImages = [
@@ -26,7 +27,7 @@ export default function AmenitiesSection() {
 
       <div className="royal-container relative z-10">
         {/* Section Header */}
-        <div className="text-center mb-16">
+        <FadeIn className="text-center mb-16">
           <span className="text-gold-400 font-heading text-sm tracking-[0.3em] uppercase">
             ✦ Royal Experiences ✦
           </span>
@@ -38,15 +39,15 @@ export default function AmenitiesSection() {
             Immerse yourself in a world of royal indulgence — from Ayurvedic wellness to fine dining,
             every experience is crafted for the Maharaja in you.
           </p>
-        </div>
+        </FadeIn>
 
         {/* Amenities Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {AMENITIES.map((amenity, index) => (
+            <ScaleIn key={amenity.id} delay={index * 120}>
             <Link
-              key={amenity.id}
               href={`/amenities#${amenity.id}`}
-              className="group relative h-80 rounded-xl overflow-hidden"
+              className="group relative h-80 rounded-xl overflow-hidden block"
             >
               {/* Background Image */}
               <div
@@ -86,6 +87,7 @@ export default function AmenitiesSection() {
                 </div>
               </div>
             </Link>
+            </ScaleIn>
           ))}
         </div>
       </div>

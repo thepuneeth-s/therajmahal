@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Award, Crown, Heart, MapPin, Star, Users, History, Sparkles, ArrowRight } from "lucide-react";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { Award, Crown, Heart, MapPin, Star, Users, History, Sparkles, ArrowRight, Volume2, VolumeX } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 
@@ -75,6 +76,279 @@ const TEAM = [
   { name: "Chef Rajendra Prasad", role: "Executive Chef", image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400" },
   { name: "Dr. Meera Kapoor", role: "Spa & Wellness Director", image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400" },
 ];
+
+/* ── Cinematic Fullscreen Scroll-Triggered Video ── */
+const VIDEO_STOP_TIME = 109; // 1:49 in seconds
+
+const REVEAL_LINES = [
+  { text: "A Glimpse Into Royalty", type: "subtitle" },
+  { text: "Where History", type: "heading" },
+  { text: "Comes Alive", type: "heading" },
+  { text: "Witness the magnificence that has enchanted", type: "body" },
+  { text: "guests for nearly two centuries.", type: "body" },
+];
+
+function VideoShowcase() {
+  const sectionRef = useRef(null);
+  const videoRef = useRef(null);
+  const [phase, setPhase] = useState("text"); // "text" → "video" → "image"
+  const [visibleLines, setVisibleLines] = useState(0);
+  const [textDone, setTextDone] = useState(false);
+  const [videoStarted, setVideoStarted] = useState(false);
+  const [showImage, setShowImage] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const [sectionInView, setSectionInView] = useState(false);
+
+  // Observe when section enters viewport
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setSectionInView(entry.isIntersecting),
+      { threshold: 0.3 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Phase 1: Animate text lines one by one when section is in view
+  useEffect(() => {
+    if (!sectionInView || textDone) return;
+    if (visibleLines >= REVEAL_LINES.length) {
+      setTimeout(() => {
+        setTextDone(true);
+        setPhase("video");
+      }, 2500);
+      return;
+    }
+    const timer = setTimeout(() => setVisibleLines((v) => v + 1), 800);
+    return () => clearTimeout(timer);
+  }, [sectionInView, visibleLines, textDone]);
+
+  // Phase 2: Auto-play video once text animation is done
+  useEffect(() => {
+    if (phase !== "video" || videoStarted) return;
+    const video = videoRef.current;
+    if (!video) return;
+    const timer = setTimeout(() => {
+      video.currentTime = 0;
+      video.muted = true;
+      video.play().catch(() => {});
+      setVideoStarted(true);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [phase, videoStarted]);
+
+  // Pause video when scrolled out of view
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!sectionInView && videoStarted && !video.paused && phase === "video") {
+      video.pause();
+    } else if (sectionInView && videoStarted && video.paused && phase === "video" && !showImage) {
+      video.play().catch(() => {});
+    }
+  }, [sectionInView, videoStarted, phase, showImage]);
+
+  const handleTimeUpdate = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const pct = (video.currentTime / VIDEO_STOP_TIME) * 100;
+    setProgress(Math.min(pct, 100));
+    if (video.currentTime >= VIDEO_STOP_TIME) {
+      video.pause();
+      setPhase("image");
+      setTimeout(() => setShowImage(true), 500);
+    }
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = !video.muted;
+    setMuted(video.muted);
+  }, []);
+
+  const formatTime = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s.toString().padStart(2, "0")}`;
+  };
+
+  return (
+    <section ref={sectionRef} className="relative bg-midnight-950 overflow-hidden" style={{ minHeight: "100vh" }}>
+      {/* Ambient background glow */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(183,135,38,0.06),transparent_70%)]" />
+
+      {/* ── Phase 1: Animated Text Reveal ── */}
+      <div
+        className={`absolute inset-0 z-20 flex items-center justify-center transition-all duration-1000 ${
+          phase !== "text" ? "opacity-0 pointer-events-none scale-95" : "opacity-100"
+        }`}
+      >
+        <div className="text-center px-6 max-w-3xl">
+          {REVEAL_LINES.map((line, i) => (
+            <div
+              key={i}
+              className={`transition-all duration-1000 ease-out ${
+                i < visibleLines
+                  ? "opacity-100 translate-y-0 blur-0"
+                  : "opacity-0 translate-y-6 blur-sm"
+              }`}
+              style={{ transitionDelay: `${i * 80}ms` }}
+            >
+              {line.type === "subtitle" && (
+                <p className="text-gold-400 font-heading text-sm uppercase tracking-[0.3em] mb-4">
+                  {line.text}
+                </p>
+              )}
+              {line.type === "heading" && (
+                <h2 className="font-display text-4xl md:text-6xl lg:text-7xl text-marble-50 leading-tight">
+                  {line.text}
+                </h2>
+              )}
+              {line.type === "body" && (
+                <p className="text-marble-400 font-body text-lg md:text-xl mt-1">
+                  {line.text}
+                </p>
+              )}
+            </div>
+          ))}
+
+          {/* Scroll hint */}
+          <div
+            className={`mt-10 transition-all duration-700 ${
+              visibleLines >= REVEAL_LINES.length ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <div className="w-6 h-10 border-2 border-gold-400/40 rounded-full mx-auto flex items-start justify-center pt-2">
+              <div className="w-1 h-2.5 bg-gold-400/60 rounded-full animate-bounce" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Phase 2 & 3: Video + Image ── */}
+      <div
+        className={`absolute inset-0 transition-opacity duration-1000 ${
+          phase !== "text" ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        {/* Video */}
+        <video
+          ref={videoRef}
+          src="/assets/wshbtaj.mp4"
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
+            showImage ? "opacity-0" : "opacity-100"
+          }`}
+          onTimeUpdate={handleTimeUpdate}
+          playsInline
+          muted
+          preload="auto"
+        />
+
+        {/* Image Reveal */}
+        <div
+          className={`absolute inset-0 transition-all duration-[2500ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            showImage ? "opacity-100 scale-100" : "opacity-0 scale-[1.08]"
+          }`}
+        >
+          {/* Cinematic letterbox bars */}
+          <div className={`absolute inset-x-0 top-0 h-16 md:h-20 bg-midnight-950 z-10 transition-all duration-[2000ms] ease-out ${showImage ? "opacity-100" : "opacity-0 -translate-y-full"}`} />
+          <div className={`absolute inset-x-0 bottom-0 h-16 md:h-20 bg-midnight-950 z-10 transition-all duration-[2000ms] ease-out ${showImage ? "opacity-100" : "opacity-0 translate-y-full"}`} />
+
+          <Image
+            src="/assets/the-royal-grand.avif"
+            alt="The Rajmahal Grand — A Royal Heritage"
+            fill
+            className={`object-cover transition-all duration-[4000ms] ease-out ${showImage ? "scale-100 blur-0" : "scale-110 blur-[2px]"}`}
+            sizes="100vw"
+            priority={false}
+          />
+
+          {/* Ambient golden vignette */}
+          <div className={`absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(10,10,20,0.7)_100%)] z-10 transition-opacity duration-[3000ms] ${showImage ? "opacity-100" : "opacity-0"}`} />
+
+          {/* Text overlay on image */}
+          <div className="absolute inset-0 z-20 flex items-end justify-center pb-24 md:pb-28">
+            {/* Decorative line */}
+            <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-[2000ms] delay-[800ms] ease-out ${showImage ? "opacity-100 w-24 md:w-32" : "opacity-0 w-0"}`}>
+              <div className="h-px bg-gradient-to-r from-transparent via-gold-400/60 to-transparent" />
+            </div>
+
+            <div className="text-center px-6">
+              {/* Subtitle badge */}
+              <div className={`transition-all duration-1000 delay-[1000ms] ease-out ${showImage ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}>
+                <div className="inline-block border border-gold-400/30 rounded-full px-5 py-1.5 mb-4 backdrop-blur-sm bg-midnight-950/20">
+                  <p className="font-heading text-gold-400 text-xs uppercase tracking-[0.3em]">
+                    The Rajmahal Grand
+                  </p>
+                </div>
+              </div>
+              {/* Main heading - line 1 */}
+              <div className={`transition-all duration-1000 delay-[1400ms] ease-out ${showImage ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}>
+                <p className="font-display text-3xl md:text-5xl text-marble-50 leading-tight">
+                  Where Every Moment
+                </p>
+              </div>
+              {/* Main heading - line 2 */}
+              <div className={`transition-all duration-1000 delay-[1800ms] ease-out ${showImage ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}>
+                <p className="font-display text-3xl md:text-5xl leading-tight">
+                  <span className="text-gold-400">is Majestic</span>
+                </p>
+              </div>
+              {/* Subtle line separator */}
+              <div className={`transition-all duration-[1500ms] delay-[2200ms] ease-out mx-auto ${showImage ? "opacity-100 w-20" : "opacity-0 w-0"}`}>
+                <div className="h-px bg-gradient-to-r from-transparent via-gold-400/40 to-transparent mt-5" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Top gradient */}
+        {!showImage && phase === "video" && (
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-midnight-950/50 to-transparent pointer-events-none z-10" />
+        )}
+
+        {/* Bottom bar: progress + mute */}
+        {!showImage && phase === "video" && (
+          <div className="absolute bottom-0 inset-x-0 z-30 bg-gradient-to-t from-midnight-950/70 to-transparent pt-16 pb-5 px-6">
+            <div className="max-w-5xl mx-auto flex items-center gap-4">
+              {/* Mute button */}
+              <button
+                onClick={toggleMute}
+                className="w-9 h-9 rounded-full bg-marble-50/10 backdrop-blur-sm flex items-center justify-center border border-marble-50/20 hover:bg-marble-50/20 transition-all"
+              >
+                {muted ? (
+                  <VolumeX className="w-4 h-4 text-marble-200" />
+                ) : (
+                  <Volume2 className="w-4 h-4 text-marble-200" />
+                )}
+              </button>
+              {/* Progress */}
+              <div className="flex-1 h-1 bg-marble-50/15 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-gold-400 to-gold-500 rounded-full transition-all duration-300 ease-linear"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+              <span className="text-marble-400 font-body text-xs tabular-nums min-w-[3.5rem] text-right">
+                {formatTime((progress / 100) * VIDEO_STOP_TIME)} / {formatTime(VIDEO_STOP_TIME)}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Corner accents (always visible) */}
+      <div className="absolute top-4 left-4 w-10 h-10 border-t border-l border-gold-400/20 pointer-events-none z-10" />
+      <div className="absolute top-4 right-4 w-10 h-10 border-t border-r border-gold-400/20 pointer-events-none z-10" />
+      <div className="absolute bottom-4 left-4 w-10 h-10 border-b border-l border-gold-400/20 pointer-events-none z-10" />
+      <div className="absolute bottom-4 right-4 w-10 h-10 border-b border-r border-gold-400/20 pointer-events-none z-10" />
+    </section>
+  );
+}
 
 export default function AboutPage() {
   return (
@@ -234,6 +508,9 @@ export default function AboutPage() {
           ))}
         </div>
       </section>
+
+      {/* Cinematic Video Showcase */}
+      <VideoShowcase />
 
       {/* CTA */}
       <section className="bg-marble-100 py-16">

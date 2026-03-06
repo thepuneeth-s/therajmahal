@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Crown,
   Star,
@@ -15,6 +15,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import useAuthStore from "@/stores/authStore";
 
 const TIERS = [
   {
@@ -60,21 +61,45 @@ const REWARDS = [
   { id: 6, name: "Free Night Stay (Heritage Room)", points: 5000, available: false, icon: "🌙" },
 ];
 
-const HISTORY = [
-  { date: "Dec 2024", desc: "Maharaja Suite – 3 nights", points: 750, type: "earned" },
-  { date: "Nov 2024", desc: "Royal Heritage Room – 3 nights", points: 450, type: "earned" },
-  { date: "Nov 2024", desc: "Redeemed: Spa Treatment", points: -1000, type: "redeemed" },
-  { date: "Oct 2024", desc: "Palace Courtyard Suite – 3 nights", points: 600, type: "earned" },
-  { date: "Sep 2024", desc: "Dining credit bonus", points: 200, type: "bonus" },
-];
-
-const CURRENT_POINTS = 4250;
-const CURRENT_TIER = "Gold";
-const NEXT_TIER = "Platinum";
-const POINTS_TO_NEXT = 5750;
-
 export default function LoyaltyPage() {
+  const { user, profile } = useAuthStore();
   const [activeTab, setActiveTab] = useState("rewards");
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const CURRENT_POINTS = profile?.loyalty_points || 0;
+  const CURRENT_TIER = profile?.loyalty_tier || "Bronze";
+  const currentTierIdx = TIERS.findIndex((t) => t.name === CURRENT_TIER);
+  const NEXT_TIER = currentTierIdx < TIERS.length - 1 ? TIERS[currentTierIdx + 1].name : "Platinum";
+  const nextTierPoints = currentTierIdx < TIERS.length - 1 ? TIERS[currentTierIdx + 1].minPoints : TIERS[TIERS.length - 1].minPoints;
+  const POINTS_TO_NEXT = Math.max(0, nextTierPoints - CURRENT_POINTS);
+
+  // Fetch loyalty transactions
+  useEffect(() => {
+    async function loadHistory() {
+      if (!user) { setLoading(false); return; }
+      try {
+        const res = await fetch(`/api/bookings?userId=${user.id}`);
+        const data = await res.json();
+        const bookings = Array.isArray(data) ? data : data.bookings || [];
+        // Derive history from bookings
+        const derived = bookings
+          .filter(b => b.loyalty_points_earned > 0 || b.status === "checked-out" || b.status === "confirmed")
+          .map(b => ({
+            date: new Date(b.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
+            desc: `${b.rooms?.name || "Room"} — ${b.nights || 1} night${(b.nights || 1) > 1 ? "s" : ""}`,
+            points: b.loyalty_points_earned || 0,
+            type: "earned",
+          }));
+        setHistory(derived);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadHistory();
+  }, [user]);
 
   return (
     <div className="space-y-8">
@@ -91,7 +116,7 @@ export default function LoyaltyPage() {
             <p className="text-marble-400 font-body text-sm">Your journey to royal privileges</p>
           </div>
           <div className="text-center md:text-right">
-            <p className="text-4xl font-display text-gold-400">{CURRENT_POINTS.toLocaleString()}</p>
+            <p className="text-4xl font-display text-gold-400">{CURRENT_POINTS.toLocaleString('en-IN')}</p>
             <p className="text-marble-400 text-sm font-body">Available Points</p>
           </div>
         </div>
@@ -107,7 +132,7 @@ export default function LoyaltyPage() {
           </div>
           <p className="text-xs text-marble-400 mt-2 font-body">
             <Sparkles className="w-3 h-3 inline mr-1 text-gold-400" />
-            {POINTS_TO_NEXT.toLocaleString()} more points to reach {NEXT_TIER}
+            {POINTS_TO_NEXT.toLocaleString('en-IN')} more points to reach {NEXT_TIER}
           </p>
         </div>
       </div>
@@ -130,7 +155,7 @@ export default function LoyaltyPage() {
                     <Crown className="w-6 h-6 text-white" />
                   </div>
                   <h3 className={`font-display text-lg ${tier.textColor}`}>{tier.name}</h3>
-                  <p className="text-xs text-marble-500 font-body mb-3">{tier.minPoints.toLocaleString()}+ points</p>
+                  <p className="text-xs text-marble-500 font-body mb-3">{tier.minPoints.toLocaleString('en-IN')}+ points</p>
                   <ul className="space-y-2">
                     {tier.perks.map((perk) => (
                       <li key={perk} className="flex items-start gap-2 text-xs font-body text-midnight-700">
@@ -177,7 +202,7 @@ export default function LoyaltyPage() {
                   <CardContent className="p-5">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-3xl">{reward.icon}</span>
-                      <span className="font-display text-crimson-700 text-sm">{reward.points.toLocaleString()} pts</span>
+                      <span className="font-display text-crimson-700 text-sm">{reward.points.toLocaleString('en-IN')} pts</span>
                     </div>
                     <h3 className="font-heading text-sm text-midnight-900 mb-3">{reward.name}</h3>
                     <Button
@@ -205,7 +230,13 @@ export default function LoyaltyPage() {
           <Card className="border-gold-200/50">
             <CardContent className="p-0">
               <div className="divide-y divide-marble-200">
-                {HISTORY.map((entry, i) => (
+                {loading ? (
+                  <div className="p-8 text-center">
+                    <div className="inline-block w-8 h-8 border-3 border-gold-200 border-t-gold-600 rounded-full animate-spin mb-3" />
+                    <p className="text-marble-500 font-body text-sm">Loading history...</p>
+                  </div>
+                ) : history.length > 0 ? (
+                  history.map((entry, i) => (
                   <div key={i} className="flex items-center justify-between p-4 hover:bg-marble-50 transition-colors">
                     <div className="flex items-center gap-4">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
@@ -228,7 +259,12 @@ export default function LoyaltyPage() {
                       {entry.points > 0 ? "+" : ""}{entry.points.toLocaleString()} pts
                     </span>
                   </div>
-                ))}
+                ))
+                ) : (
+                  <div className="p-8 text-center">
+                    <p className="text-marble-500 font-body text-sm">No loyalty history yet. Book a stay to earn points!</p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

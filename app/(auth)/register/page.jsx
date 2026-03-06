@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { LogoModal, useLogoModal } from "@/components/ui/LogoModal";
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -14,6 +16,7 @@ export default function RegisterPage() {
     password: "",
     confirmPassword: "",
   });
+  const logoModal = useLogoModal();
 
   const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -22,11 +25,12 @@ export default function RegisterPage() {
       <div className="bg-white/5 backdrop-blur-xl border border-gold-400/20 rounded-2xl p-8 shadow-2xl">
         {/* Header */}
         <div className="text-center mb-8">
-          <Link href="/" className="inline-block">
-            <div className="w-16 h-16 bg-gold-gradient rounded-full flex items-center justify-center text-3xl mx-auto mb-4 shadow-lg">
-              🏰
+          <button onClick={logoModal.open} className="inline-block cursor-pointer">
+            <div className="w-16 h-16 rounded-full overflow-hidden mx-auto mb-4 shadow-lg hover:scale-110 transition-transform">
+              <Image src="/rajmahal-logo.png" alt="The Rajmahal Grand" width={64} height={64} className="w-full h-full object-cover" />
             </div>
-          </Link>
+          </button>
+          <LogoModal isOpen={logoModal.isOpen} onClose={logoModal.close} />
           <h1 className="font-display text-2xl text-gold-400 tracking-wider mb-1">
             Join The Royal Family
           </h1>

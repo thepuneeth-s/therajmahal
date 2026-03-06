@@ -22,6 +22,8 @@ export function useAuth() {
     isAuthenticated: !!store.user,
     isAdmin: store.profile?.role === "admin",
     login: store.login,
+    adminSendOTP: store.adminSendOTP,
+    adminVerifyOTP: store.adminVerifyOTP,
     register: store.register,
     loginWithGoogle: store.loginWithGoogle,
     logout: store.logout,

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Clock, ArrowRight, Sparkles, Heart, Plane, Cake } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
+import { FadeIn, ScaleIn } from "../ui/ScrollAnimations";
 
 const offers = [
   {
@@ -49,7 +50,7 @@ export default function OffersSection() {
     <section className="royal-section bg-gradient-to-b from-marble-50 to-marble-100">
       <div className="royal-container">
         {/* Section Header */}
-        <div className="text-center mb-16">
+        <FadeIn className="text-center mb-16">
           <span className="text-gold-600 font-heading text-sm tracking-[0.3em] uppercase">
             ✦ Exclusive Offers ✦
           </span>
@@ -61,15 +62,15 @@ export default function OffersSection() {
             Curated experiences designed to make your stay unforgettable.
             Each package is a doorway to royal living.
           </p>
-        </div>
+        </FadeIn>
 
         {/* Offers Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {offers.map((offer) => {
+          {offers.map((offer, idx) => {
             const Icon = offer.icon;
             return (
+              <ScaleIn key={offer.id} delay={idx * 150}>
               <div
-                key={offer.id}
                 className="bg-white rounded-2xl shadow-lg border border-marble-200 overflow-hidden group hover:shadow-2xl transition-all duration-500 hover:-translate-y-1"
               >
                 {/* Header */}
@@ -119,6 +120,7 @@ export default function OffersSection() {
                   </Link>
                 </div>
               </div>
+              </ScaleIn>
             );
           })}
         </div>

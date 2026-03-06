@@ -4,23 +4,18 @@ import Link from "next/link";
 import { ArrowRight, Star, Users, Maximize } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
+import { FadeIn, ScaleIn } from "../ui/ScrollAnimations";
 import { ROOM_TYPES } from "../../lib/constants";
 import { formatPrice } from "../../lib/formatters";
 
 const featuredRooms = ROOM_TYPES.slice(0, 3);
-
-const roomImages = [
-  "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=800&q=80",
-  "https://images.unsplash.com/photo-1560185893-a55cbc8c57e8?w=800&q=80",
-  "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800&q=80",
-];
 
 export default function FeaturedRooms() {
   return (
     <section className="royal-section bg-marble-50">
       <div className="royal-container">
         {/* Section Header */}
-        <div className="text-center mb-16">
+        <FadeIn className="text-center mb-16">
           <span className="text-gold-600 font-heading text-sm tracking-[0.3em] uppercase">
             ✦ Royal Accommodations ✦
           </span>
@@ -32,18 +27,19 @@ export default function FeaturedRooms() {
             Each room is a masterpiece of Indian royal design — handcrafted furnishings,
             silk fabrics, and views that take your breath away.
           </p>
-        </div>
+        </FadeIn>
 
         {/* Room Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {featuredRooms.map((room, index) => (
-            <Link key={room.id} href={`/rooms/${room.id}`} className="group">
+            <ScaleIn key={room.id} delay={index * 150}>
+            <Link href={`/rooms/${room.id}`} className="group">
               <div className="royal-card h-full flex flex-col">
                 {/* Image */}
                 <div className="relative h-72 overflow-hidden">
                   <div
                     className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-                    style={{ backgroundImage: `url('${roomImages[index]}')` }}
+                    style={{ backgroundImage: `url('${room.images?.[0] || "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800&q=80"}')` }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-midnight-950/60 to-transparent" />
                   <div className="absolute top-4 left-4">
@@ -104,18 +100,19 @@ export default function FeaturedRooms() {
                 </div>
               </div>
             </Link>
+            </ScaleIn>
           ))}
         </div>
 
         {/* View All */}
-        <div className="text-center mt-12">
+        <FadeIn delay={400} className="text-center mt-12">
           <Link href="/rooms">
             <Button variant="outline" size="lg">
               View All Rooms & Suites
               <ArrowRight className="w-5 h-5 ml-2" />
             </Button>
           </Link>
-        </div>
+        </FadeIn>
       </div>
     </section>
   );

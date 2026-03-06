@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { supabase } from "@/lib/supabase";
+import { supabaseBrowser as supabase } from "@/lib/supabase-browser";
 
 const useAuthStore = create((set, get) => ({
   user: null,
@@ -61,8 +61,87 @@ const useAuthStore = create((set, get) => ({
         .eq("id", data.user.id)
         .single();
 
+      // If admin, require OTP verification — sign out first so
+      // middleware doesn't redirect /login → /dashboard mid-OTP flow
+      if (profile?.role === "admin") {
+        await supabase.auth.signOut();
+        set({ user: null, session: null, profile: null, loading: false });
+        return { success: true, requiresOTP: true, email };
+      }
+
       set({ user: data.user, session: data.session, profile, loading: false });
       return { success: true };
+    } catch (error) {
+      set({ error: error.message, loading: false });
+      return { success: false, error: error.message };
+    }
+  },
+
+  // Admin login — Step 1: Send OTP after password verification
+  adminSendOTP: async (email, password) => {
+    set({ loading: true, error: null });
+    try {
+      const res = await fetch("/api/auth/admin-otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error || "Failed to send OTP");
+
+      set({ loading: false });
+      return { success: true, message: data.message };
+    } catch (error) {
+      set({ error: error.message, loading: false });
+      return { success: false, error: error.message };
+    }
+  },
+
+  // Admin login — Step 2: Verify OTP
+  adminVerifyOTP: async (email, otp, password) => {
+    set({ loading: true, error: null });
+    try {
+      console.log("[Admin OTP] Step 1: Verifying OTP code...");
+      const res = await fetch("/api/auth/admin-otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, otp }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error || "OTP verification failed");
+      console.log("[Admin OTP] Step 2: OTP verified! Creating browser session...");
+
+      // OTP verified — now create a real Supabase session in the browser
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (authError) {
+        console.error("[Admin OTP] Step 2 FAILED:", authError.message);
+        throw new Error("Session creation failed. Please try again.");
+      }
+      console.log("[Admin OTP] Step 3: Session created!", authData.user?.id);
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", authData.user.id)
+        .single();
+
+      console.log("[Admin OTP] Step 4: Profile loaded, role =", profile?.role);
+
+      set({
+        user: authData.user,
+        session: authData.session,
+        profile,
+        loading: false,
+      });
+
+      console.log("[Admin OTP] SUCCESS — ready to redirect to /admin");
+      return { success: true, user: authData.user, profile };
     } catch (error) {
       set({ error: error.message, loading: false });
       return { success: false, error: error.message };

@@ -1,9 +1,12 @@
+"use client";
+
 import HeroSection from "@/components/home/HeroSection";
 import FeaturedRooms from "@/components/home/FeaturedRooms";
 import AmenitiesSection from "@/components/home/AmenitiesSection";
 import ReviewsCarousel from "@/components/home/ReviewsCarousel";
 import OffersSection from "@/components/home/OffersSection";
 import LocationMap from "@/components/home/LocationMap";
+import { FadeIn, ScaleIn, AnimatedCounter } from "@/components/ui/ScrollAnimations";
 import Link from "next/link";
 import { Crown, Shield, Sparkles, Clock, Award, Gem, Heart, Users, PartyPopper, ArrowRight, Lock, UtensilsCrossed, ThumbsUp, HandHeart, Star, CalendarHeart, Flame, Leaf, Wind, Dumbbell, Waves, Coffee } from "lucide-react";
 
@@ -15,6 +18,7 @@ function LegacySection() {
       <div className="royal-container relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           {/* Image Side */}
+          <FadeIn direction="left">
           <div className="relative">
             <div className="rounded-2xl overflow-hidden shadow-2xl">
               <div
@@ -30,8 +34,10 @@ function LegacySection() {
               <p className="font-heading text-sm tracking-wider">Years of Royal Hospitality</p>
             </div>
           </div>
+          </FadeIn>
 
           {/* Content Side */}
+          <FadeIn direction="right" delay={200}>
           <div>
             <span className="text-gold-600 font-heading text-sm tracking-[0.3em] uppercase">
               ✦ Our Legacy ✦
@@ -64,16 +70,21 @@ function LegacySection() {
                 { value: "500+", label: "Royal Guests Monthly" },
                 { value: "98%", label: "Guest Satisfaction" },
                 { value: "15+", label: "Travel Awards" },
-              ].map((stat) => (
-                <div key={stat.label} className="text-center">
-                  <p className="font-display text-2xl text-crimson-700">{stat.value}</p>
+              ].map((stat, idx) => (
+                <ScaleIn key={stat.label} delay={300 + idx * 150}>
+                <div className="text-center">
+                  <p className="font-display text-2xl text-crimson-700">
+                    <AnimatedCounter value={stat.value} />
+                  </p>
                   <p className="text-midnight-500 text-xs font-heading tracking-wider mt-1">
                     {stat.label}
                   </p>
                 </div>
+                </ScaleIn>
               ))}
             </div>
           </div>
+          </FadeIn>
         </div>
       </div>
     </section>
@@ -158,7 +169,7 @@ function RoyalSpaces() {
 
       <div className="royal-container relative z-10">
         {/* Section Header */}
-        <div className="text-center mb-16">
+        <FadeIn className="text-center mb-16">
           <span className="text-gold-400 font-heading text-sm tracking-[0.3em] uppercase">
             ✦ Signature Venues ✦
           </span>
@@ -174,7 +185,7 @@ function RoyalSpaces() {
             Every corner of The Rajmahal Grand tells a story. Explore our six signature spaces —
             each a masterpiece of Indian heritage, designed for unforgettable moments.
           </p>
-        </div>
+        </FadeIn>
 
         {/* Spaces Grid — Featured + Regular */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -182,8 +193,8 @@ function RoyalSpaces() {
             const Icon = space.icon;
             const isFeatured = i < 2;
             return (
+              <ScaleIn key={space.slug} delay={i * 100}>
               <Link
-                key={space.slug}
                 href={`/spaces/${space.slug}`}
                 className={`group block ${isFeatured ? "lg:col-span-1 lg:row-span-1" : ""}`}
               >
@@ -235,14 +246,15 @@ function RoyalSpaces() {
                   </div>
                 </div>
               </Link>
+              </ScaleIn>
             );
           })}
         </div>
 
         {/* Bottom Quote */}
-        <div className="text-center mt-14">
+        <FadeIn delay={600} className="text-center mt-14">
           <p className="font-script text-gold-400/60 text-lg">&quot;Every space, a palace within&quot;</p>
-        </div>
+        </FadeIn>
       </div>
     </section>
   );
@@ -280,7 +292,7 @@ function WhyChooseUs() {
 
       <div className="royal-container relative z-10">
         {/* Section Header */}
-        <div className="text-center mb-6">
+        <FadeIn className="text-center mb-6">
           <span className="text-gold-600 font-heading text-sm tracking-[0.3em] uppercase">
             ✦ The Rajmahal Promise ✦
           </span>
@@ -292,10 +304,10 @@ function WhyChooseUs() {
             At The Rajmahal Grand, every detail is crafted to honour our guests with the warmth of Indian royalty — 
             from world-class dining and private celebrations to discreet luxury and heartfelt service.
           </p>
-        </div>
+        </FadeIn>
 
         {/* Stats Bar */}
-        <div className="flex flex-wrap justify-center gap-8 md:gap-16 mb-14 py-6">
+        <FadeIn delay={200} className="flex flex-wrap justify-center gap-8 md:gap-16 mb-14 py-6">
           {[
             { value: "98%", label: "Guest Satisfaction" },
             { value: "50+", label: "Awards Won" },
@@ -307,16 +319,16 @@ function WhyChooseUs() {
               <div className="font-heading text-xs tracking-widest uppercase text-midnight-400 mt-1">{stat.label}</div>
             </div>
           ))}
-        </div>
+        </FadeIn>
 
         {/* Feature Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {reasons.map((reason) => {
+          {reasons.map((reason, idx) => {
             const Icon = reason.icon;
             const a = accentMap[reason.accent];
             return (
+              <ScaleIn key={reason.title} delay={idx * 80}>
               <div
-                key={reason.title}
                 className={`bg-white rounded-2xl p-7 shadow-sm border ${a.border} hover:shadow-xl ${a.glow} hover:-translate-y-1.5 transition-all duration-300 group relative overflow-hidden`}
               >
                 {/* Hover accent line */}
@@ -332,6 +344,7 @@ function WhyChooseUs() {
                   {reason.desc}
                 </p>
               </div>
+              </ScaleIn>
             );
           })}
         </div>
@@ -396,6 +409,7 @@ function RoyalBookings() {
 
       <div className="royal-container relative z-10">
         {/* Section Header */}
+        <FadeIn>
         <div className="text-center mb-16">
           <span className="text-gold-600 font-heading text-sm tracking-[0.3em] uppercase">
             ✦ Curated Experiences ✦
@@ -408,14 +422,15 @@ function RoyalBookings() {
             Whether it&apos;s a romantic escape, a family adventure, or a grand celebration — every experience at The Rajmahal is designed to be unforgettable.
           </p>
         </div>
+        </FadeIn>
 
         {/* Booking Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {bookings.map((booking) => {
+          {bookings.map((booking, idx) => {
             const Icon = booking.icon;
             return (
+              <ScaleIn key={booking.title} delay={idx * 150}>
               <Link
-                key={booking.title}
                 href={booking.href}
                 className="group block"
               >
@@ -471,6 +486,7 @@ function RoyalBookings() {
                   </div>
                 </div>
               </Link>
+              </ScaleIn>
             );
           })}
         </div>
@@ -489,6 +505,7 @@ function NewsletterCTA() {
           backgroundSize: "80px 80px",
         }} />
       </div>
+      <FadeIn>
       <div className="royal-container relative z-10 text-center">
         <div className="text-5xl mb-4">👑</div>
         <h2 className="font-display text-3xl md:text-4xl text-marble-50 mb-3">
@@ -498,6 +515,7 @@ function NewsletterCTA() {
           Subscribe to receive exclusive offers, royal event invitations,
           and early access to seasonal packages.
         </p>
+        <ScaleIn delay={200}>
         <div className="max-w-md mx-auto flex gap-3">
           <input
             type="email"
@@ -508,10 +526,12 @@ function NewsletterCTA() {
             Subscribe
           </button>
         </div>
+        </ScaleIn>
         <p className="text-marble-400 text-xs font-body mt-4">
           Join 2,500+ members of our royal circle. Unsubscribe anytime.
         </p>
       </div>
+      </FadeIn>
     </section>
   );
 }

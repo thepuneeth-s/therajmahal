@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   User,
   Mail,
@@ -22,23 +22,71 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { Separator } from "@/components/ui/Separator";
-
-const MOCK_PROFILE = {
-  firstName: "Arjun",
-  lastName: "Mehta",
-  email: "arjun@example.com",
-  phone: "+91 98765 43210",
-  dateOfBirth: "1990-05-15",
-  nationality: "Indian",
-  address: "42, Marine Drive, Mumbai, Maharashtra 400020",
-  avatar: null,
-};
+import useAuthStore from "@/stores/authStore";
 
 export default function ProfilePage() {
-  const [profile, setProfile] = useState(MOCK_PROFILE);
+  const { user, profile: authProfile, updateProfile } = useAuthStore();
+
+  const [profile, setProfile] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    dateOfBirth: "",
+    nationality: "",
+    address: "",
+    avatar: null,
+  });
   const [activeTab, setActiveTab] = useState("personal");
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState("");
+
+  // Load profile from auth store
+  useEffect(() => {
+    if (authProfile) {
+      const nameParts = (authProfile.full_name || "").split(" ");
+      setProfile({
+        firstName: nameParts[0] || "",
+        lastName: nameParts.slice(1).join(" ") || "",
+        email: authProfile.email || user?.email || "",
+        phone: authProfile.phone || "",
+        dateOfBirth: authProfile.date_of_birth || "",
+        nationality: authProfile.nationality || "",
+        address: [authProfile.address, authProfile.city, authProfile.state, authProfile.country, authProfile.zip_code].filter(Boolean).join(", "),
+        avatar: authProfile.avatar_url || null,
+      });
+    }
+  }, [authProfile, user]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    setSaveMsg("");
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: user.id,
+          full_name: `${profile.firstName} ${profile.lastName}`.trim(),
+          phone: profile.phone,
+          date_of_birth: profile.dateOfBirth || null,
+          nationality: profile.nationality,
+          address: profile.address,
+        }),
+      });
+      if (!res.ok) throw new Error("Failed to save");
+      setSaveMsg("Profile saved successfully!");
+      setTimeout(() => setSaveMsg(""), 3000);
+    } catch (err) {
+      setSaveMsg("Error saving profile");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const tier = authProfile?.loyalty_tier || "Bronze";
 
   const tabs = [
     { id: "personal", label: "Personal Info", icon: User },
@@ -68,7 +116,7 @@ export default function ProfilePage() {
           <div className="text-center sm:text-left">
             <h2 className="font-display text-xl text-midnight-900">{profile.firstName} {profile.lastName}</h2>
             <p className="text-marble-500 text-sm font-body">{profile.email}</p>
-            <Badge variant="vip" className="mt-2">Gold Member</Badge>
+            <Badge variant="vip" className="mt-2">{tier} Member</Badge>
           </div>
         </CardContent>
       </Card>
@@ -157,9 +205,10 @@ export default function ProfilePage() {
                     />
                   </div>
                 </div>
-                <div className="flex justify-end">
-                  <Button variant="gold">
-                    <Save className="w-4 h-4 mr-2" /> Save Changes
+                <div className="flex items-center justify-between">
+                  {saveMsg && <p className={`text-sm font-body ${saveMsg.includes("Error") ? "text-crimson-600" : "text-peacock-600"}`}>{saveMsg}</p>}
+                  <Button variant="gold" onClick={handleSave} disabled={saving} className="ml-auto">
+                    <Save className="w-4 h-4 mr-2" /> {saving ? "Saving..." : "Save Changes"}
                   </Button>
                 </div>
               </CardContent>

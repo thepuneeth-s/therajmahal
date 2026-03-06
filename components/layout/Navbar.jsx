@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Menu, X, User, Calendar, Crown, Phone } from "lucide-react";
 import { Button } from "../ui/Button";
+import { LogoModal, useLogoModal } from "../ui/LogoModal";
 import { NAV_LINKS, HOTEL_NAME, HOTEL_PHONE } from "../../lib/constants";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const logoModal = useLogoModal();
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-midnight-950/95 backdrop-blur-md border-b border-gold-400/20">
@@ -27,19 +30,20 @@ export default function Navbar() {
       <div className="royal-container">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-12 h-12 bg-gold-gradient rounded-full flex items-center justify-center text-2xl shadow-lg group-hover:scale-110 transition-transform">
-              🏰
-            </div>
-            <div>
+          <div className="flex items-center gap-3 group">
+            <button onClick={logoModal.open} className="rounded-full overflow-hidden shadow-lg group-hover:scale-110 transition-transform cursor-pointer" style={{width:46,height:46}}>
+              <Image src="/rajmahal-logo.png" alt="The Rajmahal Grand" width={46} height={46} className="w-full h-full object-cover" priority />
+            </button>
+            <Link href="/">
               <h1 className="font-display text-gold-400 text-lg leading-tight tracking-wider">
                 RAJMAHAL
               </h1>
               <p className="text-marble-300 text-[10px] font-heading tracking-[0.3em] uppercase">
                 Grand Hotels
               </p>
-            </div>
-          </Link>
+            </Link>
+          </div>
+          <LogoModal isOpen={logoModal.isOpen} onClose={logoModal.close} />
 
           {/* Desktop Nav */}
           <div className="hidden lg:flex items-center gap-8">

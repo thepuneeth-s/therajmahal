@@ -1,32 +1,24 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Users, Baby, Minus, Plus, User, Heart, PartyPopper, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import RoomCard from "@/components/rooms/RoomCard";
 import RoomFilters from "@/components/rooms/RoomFilters";
-import { ROOM_TYPES } from "@/lib/constants";
+import { useRooms } from "@/hooks/useRooms";
 
-export default function RoomsPage() {
+function RoomsContent() {
   const searchParams = useSearchParams();
   const moreGuests = searchParams.get("moreGuests") === "true";
-  const queryGuests = searchParams.get("guests");
   const queryAdults = searchParams.get("adults");
   const queryChildren = searchParams.get("children");
-  const queryCheckIn = searchParams.get("checkIn");
-  const queryCheckOut = searchParams.get("checkOut");
+  const queryGuests = searchParams.get("guests");
 
-  // Derive initial adults/children from query params
-  const initialAdults = queryAdults
-    ? parseInt(queryAdults)
-    : moreGuests
-    ? 7
-    : queryGuests
-    ? parseInt(queryGuests)
-    : 0;
+  const initialAdults = queryAdults ? parseInt(queryAdults) : moreGuests ? 7 : queryGuests ? parseInt(queryGuests) : 0;
   const initialChildren = queryChildren ? parseInt(queryChildren) : 0;
 
+  const { rooms, loading, error } = useRooms();
   const [activeType, setActiveType] = useState("all");
   const [priceRange, setPriceRange] = useState("all");
   const [adults, setAdults] = useState(initialAdults);
@@ -35,29 +27,28 @@ export default function RoomsPage() {
   const totalGuests = adults + children;
 
   const filteredRooms = useMemo(() => {
-    let rooms = [...ROOM_TYPES];
+    let result = [...rooms];
 
     if (activeType !== "all") {
-      rooms = rooms.filter((r) => r.id === activeType);
+      result = result.filter((r) => r.type === activeType || r.slug === activeType);
     }
 
     if (priceRange === "under-25k") {
-      rooms = rooms.filter((r) => r.basePrice < 25000);
+      result = result.filter((r) => r.base_price < 25000);
     } else if (priceRange === "25k-50k") {
-      rooms = rooms.filter((r) => r.basePrice >= 25000 && r.basePrice <= 50000);
+      result = result.filter((r) => r.base_price >= 25000 && r.base_price <= 50000);
     } else if (priceRange === "50k-100k") {
-      rooms = rooms.filter((r) => r.basePrice > 50000 && r.basePrice <= 100000);
+      result = result.filter((r) => r.base_price > 50000 && r.base_price <= 100000);
     } else if (priceRange === "100k-plus") {
-      rooms = rooms.filter((r) => r.basePrice > 100000);
+      result = result.filter((r) => r.base_price > 100000);
     }
 
-    // Filter by total guest capacity
     if (totalGuests > 0) {
-      rooms = rooms.filter((r) => r.capacity >= totalGuests);
+      result = result.filter((r) => r.capacity >= totalGuests);
     }
 
-    return rooms;
-  }, [activeType, priceRange, totalGuests]);
+    return result;
+  }, [rooms, activeType, priceRange, totalGuests]);
 
   return (
     <div className="pt-28 pb-16 bg-marble-50 min-h-screen">
@@ -179,15 +170,33 @@ export default function RoomsPage() {
           </div>
         )}
 
+        {/* Loading State */}
+        {loading && (
+          <div className="text-center py-20">
+            <div className="inline-block w-12 h-12 border-4 border-gold-200 border-t-gold-600 rounded-full animate-spin mb-4" />
+            <p className="font-body text-midnight-500">Loading royal accommodations...</p>
+          </div>
+        )}
+
+        {/* Error State */}
+        {error && (
+          <div className="text-center py-12 mb-8 bg-crimson-50 border border-crimson-200 rounded-xl">
+            <p className="text-crimson-700 font-heading">Unable to load rooms</p>
+            <p className="text-midnight-500 font-body text-sm mt-1">{error}</p>
+          </div>
+        )}
+
         {/* Filters */}
-        <RoomFilters
+        {!loading && <RoomFilters
           activeType={activeType}
           setActiveType={setActiveType}
           priceRange={priceRange}
           setPriceRange={setPriceRange}
-        />
+        />}
 
         {/* Results Count */}
+        {!loading && (
+        <>
         <p className="text-midnight-500 font-body text-sm mb-6">
           Showing <span className="font-semibold text-midnight-800">{filteredRooms.length}</span> room{filteredRooms.length !== 1 ? "s" : ""}
           {totalGuests > 0 && (
@@ -214,6 +223,8 @@ export default function RoomsPage() {
             <h3 className="font-heading text-xl text-midnight-700 mb-2">No rooms match your filters</h3>
             <p className="text-midnight-500 font-body">Try adjusting your filters to see more rooms.</p>
           </div>
+        )}
+        </>
         )}
       </div>
 
@@ -300,5 +311,20 @@ export default function RoomsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RoomsPage() {
+  return (
+    <Suspense fallback={
+      <div className="pt-28 pb-16 bg-marble-50 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block w-12 h-12 border-4 border-gold-200 border-t-gold-600 rounded-full animate-spin mb-4" />
+          <p className="font-body text-midnight-500">Loading...</p>
+        </div>
+      </div>
+    }>
+      <RoomsContent />
+    </Suspense>
   );
 }

@@ -1,8 +1,13 @@
+"use client";
+
 import Link from "next/link";
+import Image from "next/image";
 import { MapPin, Phone, Mail, Instagram, Facebook, Youtube, Linkedin } from "lucide-react";
+import { LogoModal, useLogoModal } from "../ui/LogoModal";
 import { HOTEL_NAME, HOTEL_PHONE, HOTEL_EMAIL, HOTEL_ADDRESS, NAV_LINKS } from "../../lib/constants";
 
 export default function Footer() {
+  const logoModal = useLogoModal();
   return (
     <footer className="bg-midnight-950 text-marble-200 border-t border-gold-400/20">
       {/* Main Footer */}
@@ -11,9 +16,9 @@ export default function Footer() {
           {/* Brand */}
           <div className="md:w-[48%] lg:w-auto lg:max-w-[240px] shrink-0">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 bg-gold-gradient rounded-full flex items-center justify-center text-2xl">
-                🏰
-              </div>
+              <button onClick={logoModal.open} className="rounded-full overflow-hidden cursor-pointer hover:scale-110 transition-transform" style={{width:46,height:46}}>
+                <Image src="/rajmahal-logo.png" alt="The Rajmahal Grand" width={46} height={46} className="w-full h-full object-cover" />
+              </button>
               <div>
                 <h3 className="font-display text-gold-400 text-lg tracking-wider">RAJMAHAL</h3>
                 <p className="text-marble-400 text-[10px] font-heading tracking-[0.3em] uppercase">
@@ -153,6 +158,7 @@ export default function Footer() {
           </div>
         </div>
       </div>
+      <LogoModal isOpen={logoModal.isOpen} onClose={logoModal.close} />
     </footer>
   );
 }

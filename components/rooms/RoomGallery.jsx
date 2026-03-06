@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
 export default function RoomGallery({ images, roomName }) {
   const [current, setCurrent] = useState(0);
 
-  const galleryImages = images.length > 0 ? images : [
+  const galleryImages = images && images.length > 0 ? images : [
     "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&q=80",
     "https://images.unsplash.com/photo-1590490360182-c33d955bc97e?w=1200&q=80",
     "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1200&q=80",

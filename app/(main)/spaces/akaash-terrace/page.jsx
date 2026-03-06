@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Wine, Clock, Star, Sunset, Music, ArrowRight,
   CloudSun, Flame, GlassWater, Sparkles, Eye, PartyPopper,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
-function useInView(options = {}) {
+function useInView() {
   const ref = useRef(null);
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -16,7 +17,7 @@ function useInView(options = {}) {
     if (!el) return;
     const observer = new IntersectionObserver(
       ([entry]) => { if (entry.isIntersecting) { setInView(true); observer.unobserve(el); } },
-      { threshold: 0.15, ...options }
+      { threshold: 0.15 }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -114,7 +115,7 @@ export default function AkaashTerracePage() {
               <div className="grid grid-cols-2 gap-4">
                 {GALLERY.map((img, i) => (
                   <div key={i} className={`rounded-2xl overflow-hidden shadow-lg ${i === 0 ? "col-span-2 h-56" : "h-40"}`}>
-                    <img src={img.src} alt={img.alt} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+                    <Image src={img.src} alt={img.alt} width={600} height={400} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
                   </div>
                 ))}
               </div>

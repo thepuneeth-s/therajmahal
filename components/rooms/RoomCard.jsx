@@ -5,13 +5,30 @@ import { ArrowRight, Star, Users, Maximize } from "lucide-react";
 import { Badge } from "../ui/Badge";
 import { formatPrice } from "../../lib/formatters";
 
+// Room icon/emoji map — matches the original design
+const roomIcons = {
+  "maharaja-suite": "👑",
+  "royal-heritage": "🌹",
+  "grand-deluxe": "🏰",
+  "courtyard-room": "🌙",
+  "throne-terrace": "🌅",
+  "sheesh-mahal-suite": "💎",
+  "zenana-retreat": "🪷",
+  "durbar-hall-suite": "⚜️",
+  "peacock-pavilion": "🦚",
+  "hawa-mahal-room": "🪟",
+  "royal-family-wing": "👨‍👩‍👧‍👦",
+  "diwan-e-khas": "🏛️",
+};
+
+// Fallback images per room slug (Unsplash)
 const roomImages = {
   "maharaja-suite": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=600&q=80",
   "royal-heritage": "https://images.unsplash.com/photo-1560185893-a55cbc8c57e8?w=600&q=80",
   "grand-deluxe": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=600&q=80",
   "courtyard-room": "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=600&q=80",
   "throne-terrace": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=600&q=80",
-  "sheesh-mahal-suite": "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=600&q=80",
+  "sheesh-mahal-suite": "https://images.unsplash.com/photo-1631049421450-348ccd7f8949?w=600&q=80",
   "zenana-retreat": "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?w=600&q=80",
   "durbar-hall-suite": "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?w=600&q=80",
   "peacock-pavilion": "https://images.unsplash.com/photo-1602002418082-a4443e081dd1?w=600&q=80",
@@ -21,10 +38,17 @@ const roomImages = {
 };
 
 export default function RoomCard({ room }) {
-  const image = roomImages[room.id] || roomImages["grand-deluxe"];
+  // Support both DB format (snake_case) and legacy/constants format (camelCase)
+  const slug = room.slug || room.id;
+  const icon = roomIcons[slug] || room.icon || "🏰";
+  const image = room.thumbnail || room.images?.[0] || roomImages[slug] || roomImages["grand-deluxe"];
+  const price = room.base_price || room.basePrice || 0;
+  const description = room.short_description || room.description || "";
+  const size = room.size_sqft ? `${room.size_sqft} sq ft` : (room.size || "");
+  const amenities = room.amenities || [];
 
   return (
-    <Link href={`/rooms/${room.id}`} className="group">
+    <Link href={`/rooms/${slug}`} className="group">
       <div className="royal-card h-full flex flex-col">
         {/* Image */}
         <div className="relative h-64 overflow-hidden">
@@ -37,14 +61,22 @@ export default function RoomCard({ room }) {
           {/* Badges */}
           <div className="absolute top-4 left-4 flex gap-2">
             <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-heading tracking-wider bg-midnight-950/70 text-gold-400 border border-gold-400/50 backdrop-blur-sm shadow-lg">
-              {room.icon} {room.name}
+              {icon} {room.name}
             </span>
           </div>
+
+          {room.is_featured && (
+            <div className="absolute top-4 right-4">
+              <span className="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-heading bg-gold-400 text-midnight-900">
+                <Star className="w-3 h-3 mr-1 fill-current" /> Featured
+              </span>
+            </div>
+          )}
 
           {/* Price */}
           <div className="absolute bottom-4 right-4">
             <span className="bg-midnight-950/80 text-gold-400 px-3 py-1.5 rounded-lg font-heading text-sm backdrop-blur-sm">
-              From {formatPrice(room.basePrice)}
+              From {formatPrice(price)}
               <span className="text-marble-400 text-xs">/night</span>
             </span>
           </div>
@@ -55,8 +87,8 @@ export default function RoomCard({ room }) {
           <h3 className="font-heading text-xl font-semibold text-midnight-950 mb-2 group-hover:text-crimson-700 transition-colors">
             {room.name}
           </h3>
-          <p className="text-midnight-500 font-body text-sm mb-4 flex-1">
-            {room.description}
+          <p className="text-midnight-500 font-body text-sm mb-4 flex-1 line-clamp-2">
+            {description}
           </p>
 
           <div className="flex items-center gap-4 mb-4 text-midnight-400 text-xs font-heading">
@@ -66,19 +98,24 @@ export default function RoomCard({ room }) {
             </span>
             <span className="flex items-center gap-1">
               <Maximize className="w-3.5 h-3.5" />
-              {room.size}
+              {size}
             </span>
+            {(room.bed_type || room.bedType) && (
+              <span className="text-midnight-400">
+                {room.bed_type || room.bedType}
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-1.5 mb-4">
-            {room.amenities.slice(0, 4).map((a) => (
+            {amenities.slice(0, 4).map((a) => (
               <span key={a} className="text-[10px] bg-marble-100 text-midnight-600 px-2 py-0.5 rounded-full">
                 {a}
               </span>
             ))}
-            {room.amenities.length > 4 && (
+            {amenities.length > 4 && (
               <span className="text-[10px] text-gold-600 px-2 py-0.5">
-                +{room.amenities.length - 4} more
+                +{amenities.length - 4} more
               </span>
             )}
           </div>

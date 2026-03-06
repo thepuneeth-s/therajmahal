@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Star, ChevronLeft, ChevronRight, Quote } from "lucide-react";
+import { FadeIn, ScaleIn } from "../ui/ScrollAnimations";
 
 const reviews = [
   {
@@ -76,7 +77,7 @@ export default function ReviewsCarousel() {
 
       <div className="royal-container relative z-10">
         {/* Section Header */}
-        <div className="text-center mb-16">
+        <FadeIn className="text-center mb-16">
           <span className="text-gold-600 font-heading text-sm tracking-[0.3em] uppercase">
             ✦ Guest Voices ✦
           </span>
@@ -84,10 +85,11 @@ export default function ReviewsCarousel() {
             Royal Testimonials
           </h2>
           <div className="royal-divider" />
-        </div>
+        </FadeIn>
 
         {/* Review Card */}
         <div className="max-w-4xl mx-auto">
+        <ScaleIn>
           <div className="bg-white rounded-2xl shadow-xl border border-marble-200 p-8 md:p-12 relative">
             {/* Stars */}
             <div className="flex items-center gap-1 mb-6 justify-center">
@@ -115,6 +117,7 @@ export default function ReviewsCarousel() {
               </p>
             </div>
           </div>
+          </ScaleIn>
 
           {/* Navigation */}
           <div className="flex items-center justify-center gap-6 mt-8">
