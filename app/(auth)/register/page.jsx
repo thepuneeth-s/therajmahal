@@ -1,14 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowRight } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { LogoModal, useLogoModal } from "@/components/ui/LogoModal";
+import useAuthStore from "@/stores/authStore";
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -17,8 +21,58 @@ export default function RegisterPage() {
     confirmPassword: "",
   });
   const logoModal = useLogoModal();
+  const router = useRouter();
 
   const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    // Validation
+    if (!form.name || !form.email || !form.password) {
+      setError("Please fill in all required fields");
+      return;
+    }
+    if (form.password.length < 6) {
+      setError("Password must be at least 6 characters");
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email,
+          phone: form.phone,
+          password: form.password,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Registration failed");
+
+      // Auto-login after successful registration
+      const loginResult = await useAuthStore.getState().login(form.email, form.password);
+      if (loginResult.success) {
+        router.push("/dashboard");
+      } else {
+        // Registration succeeded but auto-login failed — redirect to login page
+        router.push("/login?registered=true");
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="max-w-md mx-auto px-4 py-8">
@@ -40,7 +94,12 @@ export default function RegisterPage() {
         </div>
 
         {/* Form */}
-        <form className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div className="bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3 text-red-400 text-sm font-body">
+              {error}
+            </div>
+          )}
           <div>
             <label className="text-xs font-heading text-marble-400 tracking-wider uppercase block mb-2">
               Full Name
@@ -128,9 +187,18 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <Button variant="gold" size="lg" className="w-full" type="submit">
-            Create Royal Account
-            <ArrowRight className="w-4 h-4 ml-2" />
+          <Button variant="gold" size="lg" className="w-full" type="submit" disabled={loading}>
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Creating Account...
+              </>
+            ) : (
+              <>
+                Create Royal Account
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </>
+            )}
           </Button>
         </form>
 

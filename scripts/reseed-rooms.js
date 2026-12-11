@@ -1,4 +1,4 @@
-// Script to seed ALL 12 original rooms from constants.js into Supabase
+// Script to seed ALL 20 rooms from constants.js into Supabase
 const { createClient } = require("@supabase/supabase-js");
 
 const supabase = createClient(
@@ -16,7 +16,7 @@ const rooms = [
     short_description: "Top floor, largest suite with private butler service",
     base_price: 75000,
     weekend_price: 95000,
-    capacity: 4,
+    capacity: 6,
     size_sqft: 1200,
     bed_type: "King",
     floor: 5,
@@ -26,7 +26,7 @@ const rooms = [
     features: ["Private terrace", "Antique furnishings", "Hand-painted murals", "Gold fixtures"],
     images: [
       "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=1200&q=80",
-      "https://images.unsplash.com/photo-1590490360182-c33d955bc97e?w=1200&q=80",
+      "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=1200&q=80",
       "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1200&q=80",
       "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=1200&q=80"
     ],
@@ -42,7 +42,7 @@ const rooms = [
     short_description: "Palace-themed luxury with king bed and heritage décor",
     base_price: 45000,
     weekend_price: 55000,
-    capacity: 3,
+    capacity: 4,
     size_sqft: 800,
     bed_type: "King",
     floor: 3,
@@ -68,7 +68,7 @@ const rooms = [
     short_description: "Premium room with royal décor and stunning views",
     base_price: 30000,
     weekend_price: 38000,
-    capacity: 2,
+    capacity: 3,
     size_sqft: 600,
     bed_type: "Queen",
     floor: 3,
@@ -94,7 +94,7 @@ const rooms = [
     short_description: "Peaceful garden-facing room with traditional charm",
     base_price: 18000,
     weekend_price: 22000,
-    capacity: 2,
+    capacity: 3,
     size_sqft: 450,
     bed_type: "Double",
     floor: 2,
@@ -120,7 +120,7 @@ const rooms = [
     short_description: "Exclusive suite with private rooftop terrace and sunset views",
     base_price: 65000,
     weekend_price: 80000,
-    capacity: 4,
+    capacity: 6,
     size_sqft: 1000,
     bed_type: "King",
     floor: 5,
@@ -146,7 +146,7 @@ const rooms = [
     short_description: "Mirror palace suite with intricate glass mosaic work and crystal chandeliers",
     base_price: 95000,
     weekend_price: 120000,
-    capacity: 6,
+    capacity: 8,
     size_sqft: 1500,
     bed_type: "King + Sofa Bed",
     floor: 6,
@@ -155,12 +155,12 @@ const rooms = [
     amenities: ["King Bed + Sofa Bed", "Private Butler", "Crystal Chandeliers", "Mirror Mosaic Walls", "Marble Jacuzzi", "Private Bar", "Dining Room", "24hr Room Service"],
     features: ["Hand-set mirror work", "Crystal ceiling", "Royal sitting area", "Palace courtyard view"],
     images: [
-      "https://images.unsplash.com/photo-1587985064135-0366536e54e0?w=1200&q=80",
+      "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=1200&q=80",
       "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=1200&q=80",
       "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=1200&q=80",
-      "https://images.unsplash.com/photo-1590490360182-c33d955bc97e?w=1200&q=80"
+      "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=1200&q=80"
     ],
-    thumbnail: "https://images.unsplash.com/photo-1587985064135-0366536e54e0?w=400&q=80",
+    thumbnail: "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?w=400&q=80",
     is_featured: true,
     sort_order: 6,
   },
@@ -172,7 +172,7 @@ const rooms = [
     short_description: "An intimate women's quarters-inspired retreat with silk drapes and spa bath",
     base_price: 28000,
     weekend_price: 35000,
-    capacity: 2,
+    capacity: 3,
     size_sqft: 550,
     bed_type: "Queen",
     floor: 3,
@@ -198,7 +198,7 @@ const rooms = [
     short_description: "Grand audience hall-inspired suite for large families and VIP groups",
     base_price: 150000,
     weekend_price: 185000,
-    capacity: 10,
+    capacity: 14,
     size_sqft: 2200,
     bed_type: "2 King Beds + Sofa Beds",
     floor: 4,
@@ -224,7 +224,7 @@ const rooms = [
     short_description: "Peacock-themed luxury suite with garden pavilion and pool access",
     base_price: 70000,
     weekend_price: 88000,
-    capacity: 5,
+    capacity: 6,
     size_sqft: 1100,
     bed_type: "King + Daybed",
     floor: 4,
@@ -250,7 +250,7 @@ const rooms = [
     short_description: "Breeze palace-inspired room with ornate jharokha windows and cross-ventilation",
     base_price: 35000,
     weekend_price: 44000,
-    capacity: 3,
+    capacity: 4,
     size_sqft: 650,
     bed_type: "King",
     floor: 4,
@@ -276,7 +276,7 @@ const rooms = [
     short_description: "Interconnected multi-room wing designed for large families with kids' area",
     base_price: 200000,
     weekend_price: 250000,
-    capacity: 12,
+    capacity: 16,
     size_sqft: 3000,
     bed_type: "3 Bedrooms (King + Queen + Bunks)",
     floor: 3,
@@ -302,7 +302,7 @@ const rooms = [
     short_description: "The ultimate presidential suite — an entire palace floor with private elevator",
     base_price: 500000,
     weekend_price: 650000,
-    capacity: 20,
+    capacity: 25,
     size_sqft: 5000,
     bed_type: "5 Bedrooms",
     floor: 6,
@@ -320,20 +320,259 @@ const rooms = [
     is_featured: true,
     sort_order: 12,
   },
+  // ── 8 NEW ROOMS ──
+  {
+    name: "Amber Fort Room",
+    slug: "amber-fort-room",
+    type: "premium",
+    description: "Inspired by the legendary Amber Fort, this room features warm sandstone tones, intricate mirror work, and Mughal-style arched windows. A warrior's retreat with modern luxury.",
+    short_description: "Warrior-themed luxury inspired by the iconic Amber Fort",
+    base_price: 38000,
+    weekend_price: 48000,
+    capacity: 3,
+    size_sqft: 700,
+    bed_type: "King",
+    floor: 3,
+    view: "Fort View",
+    status: "available",
+    amenities: ["King Bed", "Mirror Work Walls", "Arched Windows", "Rain Shower", "Mini Bar", "Room Service", "Writing Desk", "Safe Box"],
+    features: ["Sandstone décor", "Mughal arches", "Warrior artifacts display", "Fort-view balcony"],
+    images: [
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80",
+      "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=1200&q=80",
+      "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=1200&q=80",
+      "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?w=1200&q=80"
+    ],
+    thumbnail: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400&q=80",
+    is_featured: false,
+    sort_order: 13,
+  },
+  {
+    name: "Rani Mahal Suite",
+    slug: "rani-mahal-suite",
+    type: "suite",
+    description: "A queen's palace suite adorned with rose gold accents, vintage vanity mirrors, silk canopy bed, and a private rose garden terrace. The epitome of feminine royal elegance.",
+    short_description: "Queen's palace suite with rose gold accents and private rose garden",
+    base_price: 68000,
+    weekend_price: 85000,
+    capacity: 4,
+    size_sqft: 1050,
+    bed_type: "King Canopy",
+    floor: 4,
+    view: "Rose Garden",
+    status: "available",
+    amenities: ["King Canopy Bed", "Rose Garden Terrace", "Vintage Vanity", "Spa Bath", "Private Butler", "Mini Bar", "Silk Robes", "Aromatherapy Kit"],
+    features: ["Rose gold fixtures", "Silk canopy bed", "Private rose garden", "Vintage mirrors"],
+    images: [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&q=80",
+      "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1200&q=80",
+      "https://images.unsplash.com/photo-1560185127-6ed189bf02f4?w=1200&q=80",
+      "https://images.unsplash.com/photo-1570710891163-6d3b5c47248b?w=1200&q=80"
+    ],
+    thumbnail: "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=400&q=80",
+    is_featured: true,
+    sort_order: 14,
+  },
+  {
+    name: "Mughal Garden Villa",
+    slug: "mughal-garden-villa",
+    type: "presidential",
+    description: "A standalone villa surrounded by landscaped Mughal-style gardens with fountains and arched walkways. Features 3 bedrooms, private pool, outdoor dining pavilion, and a personal chef on call.",
+    short_description: "Standalone villa with Mughal gardens, private pool, and outdoor dining",
+    base_price: 175000,
+    weekend_price: 220000,
+    capacity: 8,
+    size_sqft: 2800,
+    bed_type: "3 Bedrooms (2 King + 1 Queen)",
+    floor: 1,
+    view: "Private Gardens",
+    status: "available",
+    amenities: ["3 Bedrooms", "Private Pool", "Mughal Gardens", "Personal Chef", "Outdoor Dining Pavilion", "Butler Team", "Home Theatre", "3 Bathrooms"],
+    features: ["Standalone villa", "Mughal fountains", "Arched walkways", "Private pool", "Chef's kitchen"],
+    images: [
+      "https://images.unsplash.com/photo-1584132967334-10e028bd69f7?w=1200&q=80",
+      "https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=1200&q=80",
+      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200&q=80",
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200&q=80"
+    ],
+    thumbnail: "https://images.unsplash.com/photo-1584132967334-10e028bd69f7?w=400&q=80",
+    is_featured: true,
+    sort_order: 15,
+  },
+  {
+    name: "Jodhpur Blue Room",
+    slug: "jodhpur-blue-room",
+    type: "standard",
+    description: "Inspired by the blue city of Jodhpur, this charming room features cerulean blue walls, whitewashed accents, and indigo-dyed textiles. A vibrant yet serene space with Mehrangarh-style architecture.",
+    short_description: "Cerulean blue room inspired by Jodhpur's iconic blue city",
+    base_price: 22000,
+    weekend_price: 28000,
+    capacity: 2,
+    size_sqft: 480,
+    bed_type: "Queen",
+    floor: 2,
+    view: "City View",
+    status: "available",
+    amenities: ["Queen Bed", "City View", "Rain Shower", "Room Service", "Tea Station", "Writing Desk", "Safe Box", "Wi-Fi"],
+    features: ["Cerulean blue walls", "Indigo textiles", "Whitewashed accents", "Mehrangarh-style arches"],
+    images: [
+      "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=1200&q=80",
+      "https://images.unsplash.com/photo-1560185893-a55cbc8c57e8?w=1200&q=80",
+      "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=1200&q=80",
+      "https://images.unsplash.com/photo-1540518614846-7eded433c457?w=1200&q=80"
+    ],
+    thumbnail: "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=400&q=80",
+    is_featured: false,
+    sort_order: 16,
+  },
+  {
+    name: "Lake Palace Suite",
+    slug: "lake-palace-suite",
+    type: "suite",
+    description: "Inspired by the floating palaces of Udaipur, this waterfront suite features floor-to-ceiling lake views, marble inlay work, a sunken bathtub, and a private sunset-facing balcony.",
+    short_description: "Waterfront suite inspired by Udaipur's floating palaces",
+    base_price: 110000,
+    weekend_price: 140000,
+    capacity: 6,
+    size_sqft: 1400,
+    bed_type: "King + Daybed",
+    floor: 5,
+    view: "Lake View",
+    status: "available",
+    amenities: ["King Bed + Daybed", "Lake View", "Sunken Bathtub", "Private Balcony", "Private Butler", "Mini Bar", "Marble Floors", "24hr Room Service"],
+    features: ["Floor-to-ceiling lake views", "Marble inlay work", "Sunken bathtub", "Sunset balcony"],
+    images: [
+      "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1200&q=80",
+      "https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=1200&q=80",
+      "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1200&q=80",
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80"
+    ],
+    thumbnail: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=400&q=80",
+    is_featured: true,
+    sort_order: 17,
+  },
+  {
+    name: "Raja Hunting Lodge",
+    slug: "raja-hunting-lodge",
+    type: "premium",
+    description: "A rustic-luxury lodge room inspired by the hunting retreats of Indian kings. Features dark wood paneling, leather furnishings, brass hunting artifacts, and a fireplace seating area.",
+    short_description: "Rustic-luxury lodge inspired by royal hunting retreats",
+    base_price: 55000,
+    weekend_price: 70000,
+    capacity: 4,
+    size_sqft: 900,
+    bed_type: "King",
+    floor: 2,
+    view: "Forest View",
+    status: "available",
+    amenities: ["King Bed", "Fireplace", "Forest View", "Leather Lounge", "Mini Bar", "Private Butler", "Rain Shower", "Room Service"],
+    features: ["Dark wood paneling", "Brass hunting artifacts", "Fireplace seating", "Forest-facing balcony"],
+    images: [
+      "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1200&q=80",
+      "https://images.unsplash.com/photo-1564501049412-61c2a3083791?w=1200&q=80",
+      "https://images.unsplash.com/photo-1595576508898-0ad5c879a061?w=1200&q=80"
+    ],
+    thumbnail: "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=400&q=80",
+    is_featured: false,
+    sort_order: 18,
+  },
+  {
+    name: "Celestial Observatory",
+    slug: "celestial-observatory",
+    type: "suite",
+    description: "Inspired by Maharaja Jai Singh's Jantar Mantar, this top-floor suite features a retractable glass roof for stargazing, astronomical instruments as décor, and a 360° terrace.",
+    short_description: "Stargazing suite with retractable glass roof and observatory terrace",
+    base_price: 88000,
+    weekend_price: 110000,
+    capacity: 4,
+    size_sqft: 1100,
+    bed_type: "King",
+    floor: 6,
+    view: "360° Skyline",
+    status: "available",
+    amenities: ["King Bed", "Retractable Glass Roof", "360° Terrace", "Telescope", "Private Butler", "Mini Bar", "Jacuzzi", "Astronomy Library"],
+    features: ["Retractable glass ceiling", "Royal telescope", "Astronomical décor", "360° observation deck"],
+    images: [
+      "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?w=1200&q=80",
+      "https://images.unsplash.com/photo-1602002418816-5c0aeef426aa?w=1200&q=80",
+      "https://images.unsplash.com/photo-1568495248636-6432b97bd949?w=1200&q=80",
+      "https://images.unsplash.com/photo-1582719508461-905c673771fd?w=1200&q=80"
+    ],
+    thumbnail: "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?w=400&q=80",
+    is_featured: true,
+    sort_order: 19,
+  },
+  {
+    name: "Golden Thar Tent",
+    slug: "golden-thar-tent",
+    type: "premium",
+    description: "A glamping-inspired luxury tent suite set in the palace grounds, evoking the desert camps of Thar. Features gold-embroidered canopy, Persian carpets, outdoor fire pit, and open-air shower.",
+    short_description: "Desert-glamping luxury tent with gold canopy and fire pit",
+    base_price: 48000,
+    weekend_price: 60000,
+    capacity: 3,
+    size_sqft: 750,
+    bed_type: "King Canopy",
+    floor: 1,
+    view: "Desert Garden",
+    status: "available",
+    amenities: ["King Canopy Bed", "Outdoor Fire Pit", "Open-Air Shower", "Persian Carpets", "Mini Bar", "Butler Service", "Lantern Lighting", "Stargazing Deck"],
+    features: ["Gold-embroidered canopy", "Desert landscaping", "Fire pit lounge", "Open-air experience"],
+    images: [
+      "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=1200&q=80",
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80",
+      "https://images.unsplash.com/photo-1602002418082-a4443e081dd1?w=1200&q=80",
+      "https://images.unsplash.com/photo-1615460549969-36fa19521a4f?w=1200&q=80"
+    ],
+    thumbnail: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=400&q=80",
+    is_featured: false,
+    sort_order: 20,
+  },
+  {
+    name: "Jaipur Pink Suite",
+    slug: "jaipur-pink-suite",
+    type: "suite",
+    description: "Inspired by the Pink City of Jaipur, this suite features rose-hued sandstone walls, lotus motif frescoes, ornate jharokha balcony, and a spa bath scented with Rajasthani rose water.",
+    short_description: "Rose-hued suite inspired by Jaipur's iconic Pink City",
+    base_price: 58000,
+    weekend_price: 72000,
+    capacity: 4,
+    size_sqft: 950,
+    bed_type: "King",
+    floor: 4,
+    view: "City Panorama",
+    status: "available",
+    amenities: ["King Bed", "Jharokha Balcony", "Rose Sandstone Décor", "Spa Bath", "Private Butler", "Mini Bar", "Silk Robes", "24hr Room Service"],
+    features: ["Rose-hued sandstone walls", "Lotus motif frescoes", "Jharokha balcony", "Pink City panorama"],
+    images: [
+      "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=1200&q=80",
+      "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=1200&q=80",
+      "https://images.unsplash.com/photo-1595576508898-0ad5c879a061?w=1200&q=80",
+      "https://images.unsplash.com/photo-1584132915807-fd1f5fbc078f?w=1200&q=80"
+    ],
+    thumbnail: "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=400&q=80",
+    is_featured: true,
+    sort_order: 21,
+  },
 ];
 
 async function seed() {
-  console.log("🏰 Reseeding all 12 original rooms...\n");
+  console.log("🏰 Reseeding all 21 rooms...\n");
 
-  // Step 1: Delete all existing rooms (no bookings reference them)
+  // Step 1: Clear bookings that reference rooms, then delete rooms
+  console.log("  Clearing bookings...");
+  const { error: bookDelError } = await supabase.from("bookings").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+  if (bookDelError) console.error("  ⚠️ Bookings delete warning:", bookDelError.message);
+
   console.log("  Clearing existing rooms...");
   const { error: delError } = await supabase.from("rooms").delete().neq("id", "00000000-0000-0000-0000-000000000000");
   if (delError) {
     console.error("  ⚠️ Delete warning:", delError.message);
   }
 
-  // Step 2: Insert all 12 rooms
-  console.log("  Inserting 12 rooms...");
+  // Step 2: Insert all 21 rooms
+  console.log("  Inserting 21 rooms...");
   const { error: insertError } = await supabase.from("rooms").insert(rooms);
   if (insertError) {
     console.error("  ❌ Insert error:", insertError.message);
@@ -348,7 +587,11 @@ async function seed() {
     "maharaja-suite": "👑", "royal-heritage": "🌹", "grand-deluxe": "🏰",
     "courtyard-room": "🌙", "throne-terrace": "🌅", "sheesh-mahal-suite": "💎",
     "zenana-retreat": "🪷", "durbar-hall-suite": "⚜️", "peacock-pavilion": "🦚",
-    "hawa-mahal-room": "🪟", "royal-family-wing": "👨‍👩‍👧‍👦", "diwan-e-khas": "🏛️"
+    "hawa-mahal-room": "🪟", "royal-family-wing": "👨‍👩‍👧‍👦", "diwan-e-khas": "🏛️",
+    "amber-fort-room": "🏯", "rani-mahal-suite": "👸", "mughal-garden-villa": "🌿",
+    "jodhpur-blue-room": "🔵", "lake-palace-suite": "🌊", "raja-hunting-lodge": "🏹",
+    "celestial-observatory": "🔭", "golden-thar-tent": "⛺",
+    "jaipur-pink-suite": "🌸"
   };
   
   check.forEach((r, i) => {

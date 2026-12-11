@@ -19,6 +19,15 @@ const roomIcons = {
   "hawa-mahal-room": "🪟",
   "royal-family-wing": "👨‍👩‍👧‍👦",
   "diwan-e-khas": "🏛️",
+  "amber-fort-room": "🏯",
+  "rani-mahal-suite": "👸",
+  "mughal-garden-villa": "🌿",
+  "jodhpur-blue-room": "🔵",
+  "lake-palace-suite": "🌊",
+  "raja-hunting-lodge": "🏹",
+  "celestial-observatory": "🔭",
+  "golden-thar-tent": "⛺",
+  "jaipur-pink-suite": "🌸",
 };
 
 // Fallback images per room slug (Unsplash)
@@ -35,6 +44,15 @@ const roomImages = {
   "hawa-mahal-room": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=600&q=80",
   "royal-family-wing": "https://images.unsplash.com/photo-1564078516393-cf04bd966897?w=600&q=80",
   "diwan-e-khas": "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600&q=80",
+  "amber-fort-room": "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80",
+  "rani-mahal-suite": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=600&q=80",
+  "mughal-garden-villa": "https://images.unsplash.com/photo-1584132967334-10e028bd69f7?w=600&q=80",
+  "jodhpur-blue-room": "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=600&q=80",
+  "lake-palace-suite": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=600&q=80",
+  "raja-hunting-lodge": "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=600&q=80",
+  "celestial-observatory": "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?w=600&q=80",
+  "golden-thar-tent": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=600&q=80",
+  "jaipur-pink-suite": "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=600&q=80",
 };
 
 export default function RoomCard({ room }) {

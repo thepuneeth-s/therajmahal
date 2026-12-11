@@ -8,7 +8,7 @@ export default function RoomGallery({ images, roomName }) {
 
   const galleryImages = images && images.length > 0 ? images : [
     "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&q=80",
-    "https://images.unsplash.com/photo-1590490360182-c33d955bc97e?w=1200&q=80",
+    "https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=1200&q=80",
     "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1200&q=80",
     "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=1200&q=80",
   ];

@@ -18,6 +18,15 @@ const roomTypeFilters = [
   { id: "hawa-mahal-room", label: "🪟 Hawa Mahal" },
   { id: "royal-family-wing", label: "👨‍👩‍👧‍👦 Family Wing" },
   { id: "diwan-e-khas", label: "🏛️ Presidential" },
+  { id: "amber-fort-room", label: "🏯 Amber Fort" },
+  { id: "rani-mahal-suite", label: "👸 Rani Mahal" },
+  { id: "mughal-garden-villa", label: "🌿 Mughal Garden" },
+  { id: "jodhpur-blue-room", label: "🔵 Jodhpur Blue" },
+  { id: "lake-palace-suite", label: "🌊 Lake Palace" },
+  { id: "raja-hunting-lodge", label: "🏹 Hunting Lodge" },
+  { id: "celestial-observatory", label: "🔭 Observatory" },
+  { id: "golden-thar-tent", label: "⛺ Thar Tent" },
+  { id: "jaipur-pink-suite", label: "🌸 Jaipur Pink" },
 ];
 
 const priceFilters = [

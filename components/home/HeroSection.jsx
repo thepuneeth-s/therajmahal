@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { Search, Calendar, Users, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Calendar, Users, ChevronDown, ChevronLeft, ChevronRight, Crown, Heart, PartyPopper, ArrowRight } from "lucide-react";
 import { Button } from "../ui/Button";
 
 const HERO_IMAGES = [
@@ -270,6 +270,78 @@ export default function HeroSection() {
             </p>
           )}
         </div>
+
+        {/* Royal Bookings Package — shown when 7+ guests selected */}
+        {wantMore && (
+          <div className="mt-6 max-w-4xl mx-auto animate-fade-in">
+            <div className="bg-gradient-to-r from-gold-400/20 via-gold-300/15 to-gold-400/20 backdrop-blur-lg border border-gold-400/40 rounded-2xl p-6 md:p-8">
+              <div className="flex items-center justify-center gap-2 mb-3">
+                <Crown className="w-5 h-5 text-gold-400" />
+                <h3 className="font-heading text-lg text-marble-50 tracking-wider uppercase">
+                  Royal Group Packages
+                </h3>
+                <Crown className="w-5 h-5 text-gold-400" />
+              </div>
+              <p className="font-body text-marble-300 text-sm text-center mb-5 max-w-xl mx-auto">
+                Planning a grand gathering? Our palace can host up to 20 guests with bespoke packages for every occasion.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {/* Couples */}
+                <Link
+                  href="/couples"
+                  className="group flex items-center gap-3 bg-white/10 hover:bg-white/20 border border-marble-50/10 hover:border-rose-400/40 rounded-xl px-4 py-3 transition-all duration-300"
+                >
+                  <div className="w-10 h-10 rounded-full bg-rose-500/20 flex items-center justify-center flex-shrink-0">
+                    <Heart className="w-5 h-5 text-rose-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-heading text-sm text-marble-50 tracking-wide">Couples & Romance</p>
+                    <p className="font-body text-[11px] text-marble-400">Honeymoons & anniversaries</p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-marble-400 group-hover:text-gold-400 group-hover:translate-x-1 transition-all" />
+                </Link>
+
+                {/* Family */}
+                <Link
+                  href="/family"
+                  className="group flex items-center gap-3 bg-white/10 hover:bg-white/20 border border-marble-50/10 hover:border-peacock-400/40 rounded-xl px-4 py-3 transition-all duration-300"
+                >
+                  <div className="w-10 h-10 rounded-full bg-peacock-500/20 flex items-center justify-center flex-shrink-0">
+                    <Users className="w-5 h-5 text-peacock-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-heading text-sm text-marble-50 tracking-wide">Family Holidays</p>
+                    <p className="font-body text-[11px] text-marble-400">Palace fun for all ages</p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-marble-400 group-hover:text-gold-400 group-hover:translate-x-1 transition-all" />
+                </Link>
+
+                {/* Events */}
+                <Link
+                  href="/events"
+                  className="group flex items-center gap-3 bg-white/10 hover:bg-white/20 border border-marble-50/10 hover:border-saffron-400/40 rounded-xl px-4 py-3 transition-all duration-300"
+                >
+                  <div className="w-10 h-10 rounded-full bg-saffron-500/20 flex items-center justify-center flex-shrink-0">
+                    <PartyPopper className="w-5 h-5 text-saffron-400" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-heading text-sm text-marble-50 tracking-wide">Events & Celebrations</p>
+                    <p className="font-body text-[11px] text-marble-400">Weddings, galas & more</p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-marble-400 group-hover:text-gold-400 group-hover:translate-x-1 transition-all" />
+                </Link>
+              </div>
+
+              <div className="mt-4 text-center">
+                <Button variant="gold" size="lg" className="h-[46px]" onClick={handleCheckAvailability}>
+                  <Search className="w-4 h-4 mr-2" />
+                  View All Available Rooms (Up to 20 Guests)
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Availability Tag */}
         <div className="mt-6 inline-flex items-center gap-2 bg-peacock-500/20 border border-peacock-500/30 rounded-full px-5 py-2.5">

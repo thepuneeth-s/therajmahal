@@ -358,7 +358,7 @@ function BookingContent() {
                           <Minus className="w-4 h-4" />
                         </button>
                         <span className="font-heading text-xl text-midnight-950 w-8 text-center font-semibold">{booking.adults}</span>
-                        <button onClick={() => updateBooking("adults", Math.min(selectedRoom?.capacity || 6, booking.adults + 1))}
+                        <button onClick={() => updateBooking("adults", Math.min(20, booking.adults + 1))}
                           className="w-10 h-10 rounded-full border border-marble-300 flex items-center justify-center hover:bg-crimson-50 hover:border-crimson-300 transition-colors">
                           <Plus className="w-4 h-4" />
                         </button>
@@ -367,6 +367,7 @@ function BookingContent() {
                     <div>
                       <label className="text-sm font-heading text-midnight-500 tracking-wider uppercase block mb-3">
                         Children <span className="normal-case tracking-normal text-midnight-300">(0–12 yrs)</span>
+                        <span className="block text-[11px] text-green-600 font-body normal-case tracking-normal mt-0.5">✦ Children stay FREE</span>
                       </label>
                       <div className="flex items-center gap-3">
                         <button onClick={() => updateBooking("children", Math.max(0, booking.children - 1))}
@@ -374,7 +375,7 @@ function BookingContent() {
                           <Minus className="w-4 h-4" />
                         </button>
                         <span className="font-heading text-xl text-midnight-950 w-8 text-center font-semibold">{booking.children}</span>
-                        <button onClick={() => updateBooking("children", Math.min(4, booking.children + 1))}
+                        <button onClick={() => updateBooking("children", Math.min(20, booking.children + 1))}
                           className="w-10 h-10 rounded-full border border-marble-300 flex items-center justify-center hover:bg-crimson-50 hover:border-crimson-300 transition-colors">
                           <Plus className="w-4 h-4" />
                         </button>

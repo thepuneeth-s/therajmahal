@@ -209,7 +209,7 @@ export default function EventsBookingPage() {
                       </span>
                     </div>
                     <p className="font-body text-midnight-600 leading-relaxed mb-6">{selected.description}</p>
-                    <Button variant="gold" size="lg" onClick={() => router.push(`/contact?event=${selected.id}`)}>
+                    <Button variant="gold" size="lg" onClick={() => router.push(`/events/book?event=${selected.id}`)}>
                       Request a Quote
                       <ChevronRight className="w-4 h-4 ml-1" />
                     </Button>

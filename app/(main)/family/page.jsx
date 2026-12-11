@@ -171,7 +171,7 @@ export default function FamilyBookingPage() {
                       className="w-full"
                       onClick={(e) => {
                         e.stopPropagation();
-                        router.push(`/booking?package=${pkg.id}&type=family`);
+                        router.push(`/family/book?package=${pkg.id}`);
                       }}
                     >
                       Book This Package

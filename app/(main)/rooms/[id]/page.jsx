@@ -323,8 +323,8 @@ export default function RoomDetailPage() {
                         {adults}
                       </span>
                       <button
-                        onClick={() => setAdults((a) => (a + children < room.capacity ? a + 1 : a))}
-                        disabled={adults + children >= room.capacity}
+                        onClick={() => setAdults((a) => (a < 20 ? a + 1 : a))}
+                        disabled={adults >= 20}
                         className="w-7 h-7 rounded-full border border-marble-300 flex items-center justify-center text-midnight-600 hover:bg-crimson-50 hover:border-crimson-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                       >
                         <Plus className="w-3 h-3" />
@@ -338,7 +338,7 @@ export default function RoomDetailPage() {
                       <Baby className="w-4 h-4 text-midnight-500" />
                       <div>
                         <span className="font-body text-sm text-midnight-700">Children</span>
-                        <span className="font-body text-[10px] text-midnight-400 block">Ages 0–12</span>
+                        <span className="font-body text-[10px] text-midnight-400 block">Ages 0–12 · <span className="text-green-600 font-semibold">Stay FREE</span></span>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
@@ -353,8 +353,8 @@ export default function RoomDetailPage() {
                         {children}
                       </span>
                       <button
-                        onClick={() => setChildren((c) => (adults + c < room.capacity ? c + 1 : c))}
-                        disabled={adults + children >= room.capacity}
+                        onClick={() => setChildren((c) => (c < 10 ? c + 1 : c))}
+                        disabled={children >= 10}
                         className="w-7 h-7 rounded-full border border-marble-300 flex items-center justify-center text-midnight-600 hover:bg-crimson-50 hover:border-crimson-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                       >
                         <Plus className="w-3 h-3" />
@@ -365,7 +365,7 @@ export default function RoomDetailPage() {
                   {/* Capacity indicator */}
                   <p className="text-[10px] text-midnight-400 font-body mt-1.5 flex items-center gap-1">
                     <Users className="w-3 h-3" />
-                    {totalGuests} of {room.capacity} max guests selected
+                    {adults} {adults === 1 ? "adult" : "adults"}{children > 0 ? ` + ${children} ${children === 1 ? "child" : "children"} (free)` : ""} · Room fits up to {room.capacity} adults
                   </p>
                 </div>
               </div>

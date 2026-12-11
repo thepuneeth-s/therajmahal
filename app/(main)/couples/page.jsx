@@ -157,7 +157,7 @@ export default function CouplesBookingPage() {
                       className="w-full mt-auto"
                       onClick={(e) => {
                         e.stopPropagation();
-                        router.push(`/booking?package=${pkg.id}&type=couples`);
+                        router.push(`/couples/book?package=${pkg.id}`);
                       }}
                     >
                       Reserve This Package
