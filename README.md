@@ -4,6 +4,7 @@
   <p><strong>A royal hotel booking and guest experience platform.</strong></p>
   <p>
     <a href="https://therajmahalgrand.vercel.app">Live preview</a> ·
+    <a href="https://therajmahalgrand.vercel.app/demo">Interactive demo</a> ·
     <a href="https://github.com/thepuneeth-s/therajmahal">GitHub repository</a> ·
     <a href="https://github.com/thepuneeth-s/therajmahal/issues">Report an issue</a>
   </p>

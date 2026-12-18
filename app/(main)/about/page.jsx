@@ -537,11 +537,18 @@ export default function AboutPage() {
             <p className="text-marble-600 font-body max-w-lg mx-auto mb-6">
               Come be a part of our story. Your royal chapter awaits.
             </p>
-            <Link href="/rooms">
-              <Button variant="gold" size="lg">
-                Book Your Stay <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </Link>
+            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href="/rooms">
+                <Button variant="gold" size="lg">
+                  Book Your Stay <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </Link>
+              <Link href="/demo">
+                <Button variant="outline" size="lg">
+                  Explore the Demo <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </Link>
+            </div>
           </FadeIn>
         </div>
       </section>
