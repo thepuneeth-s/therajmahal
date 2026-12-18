@@ -102,8 +102,8 @@ The admin screenshot uses illustrative sample metrics, not live guest or booking
 | `/api/auth/admin-otp/send` | `POST` send admin OTP |
 | `/api/auth/admin-otp/verify` | `POST` verify admin OTP |
 | `/api/auth/admin-otp/session` | `DELETE` clear the verified admin session |
-| `/api/rooms` | `GET` room list with type, price, and date filters |
-| `/api/rooms/[id]` | Room detail and management operations |
+| `/api/rooms` | Public `GET` room list with type, price, and date filters; `all=true` requires admin |
+| `/api/rooms/[id]` | Public room detail; management operations require admin |
 | `/api/rooms/[id]/availability` | `GET` availability for a date range |
 | `/api/bookings` | `GET` booking list; `POST` create booking |
 | `/api/bookings/[id]` | `GET`, `PATCH`, and `DELETE` a booking |
@@ -201,12 +201,13 @@ Set these in `.env.local` as required by the features you intend to run:
 | `NEXT_PUBLIC_AUTH_PROVIDER` | `supabase` (default) or `nextauth`, selected per deployment |
 | `NEXTAUTH_SECRET` | Required only when NextAuth is selected; use a long random secret |
 | `NEXTAUTH_URL` | Canonical URL required only when NextAuth is selected |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL; required by browser auth |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser and middleware Supabase access |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-side Supabase admin operations; secret, never expose to browser |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Server-side aliases accepted for public room reads |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-side Supabase admin operations; secret, never expose to browser. `SUPABASE_SECRET_KEY` is also accepted as an alias. |
 | `RAZORPAY_KEY_ID` | Razorpay public key ID used to create orders and initialize Checkout |
 | `RAZORPAY_KEY_SECRET` | Server-side Razorpay API and Checkout signature verification; keep secret |
-| `RAZORPAY_WEBHOOK_SECRET` | Verify Razorpay webhook signatures; keep secret |
+| `RAZORPAY_WEBHOOK_SECRET` | Optional for checkout testing; required to accept signed Razorpay webhook events. Keep secret |
 | `RESEND_API_KEY` | Resend email delivery |
 | `EMAIL_FROM` | Verified sender identity for Resend |
 | `NEXT_PUBLIC_GOOGLE_MAPS_KEY` | Google Maps embeds/integration where used |
@@ -231,7 +232,9 @@ npm run start    # Serve the production build
 
 Supabase Auth remains the identity/password store in both modes. `NEXT_PUBLIC_AUTH_PROVIDER=supabase` uses Supabase sessions in the browser; `nextauth` issues NextAuth JWT sessions after validating credentials against Supabase Auth. Select one mode consistently across the deployment and configure `NEXTAUTH_SECRET`/`NEXTAUTH_URL` only for NextAuth. With the default Supabase provider, those two NextAuth variables are not required. This is not automatic failover: both modes still require the Supabase identity service and database.
 
-The booking UI opens Razorpay Checkout; it does not collect or store payment details. Booking prices are recalculated server-side, orders are created in INR from the stored booking total, and payments are verified using the Razorpay signature and payment API before confirmation. Signed webhooks also confirm captured payments, record failures, and process full or partial refunds. The database constraint blocks overlapping active stays. Payment confirmation emails and SMS are attempted after payment; SMS requires explicit guest opt-in and complete Twilio configuration.
+The booking UI opens Razorpay Checkout; it does not collect or store payment details. Booking prices are recalculated server-side, orders are created in INR from the stored booking total, and payments are verified using the Razorpay payment signature and payment API before confirmation. This checkout verification uses `RAZORPAY_KEY_SECRET`; it does not require `RAZORPAY_WEBHOOK_SECRET`. Signed webhook delivery is a separate backup path and requires the webhook secret configured in the Razorpay dashboard. Without it, `/api/webhooks/razorpay` safely rejects webhook requests, while a successful Checkout can still be verified through `/api/payments/verify`. The database constraint blocks overlapping active stays. Payment confirmation emails and SMS are attempted after payment; SMS requires explicit guest opt-in and complete Twilio configuration.
+
+Room browsing and room details are public and do not require a guest login. The room APIs use Supabase's publishable/anon key and the `"Anyone can view rooms"` RLS policy; applying the migrations that create `public.rooms` is still required. If the table is missing, room pages cannot load inventory until migrations 001–005 are applied and room records are added (optionally with the reviewed seed file).
 
 API handlers that expose guest, admin, profile, booking, or moderation data enforce authorization server-side. This repository still requires deployment-specific setup and staging verification; code changes cannot validate real provider credentials, webhook delivery, email deliverability, or database migration success.
 

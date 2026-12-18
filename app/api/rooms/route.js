@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { supabaseAdmin as supabase } from "@/lib/supabaseAdmin";
+import { isSupabaseConfigured, supabase as publicSupabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { authorizeRequest } from "@/lib/auth-server";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,10 @@ function isValidDate(value) {
 // GET /api/rooms - List all rooms with optional filters
 export async function GET(request) {
   try {
+    if (!isSupabaseConfigured) {
+      return NextResponse.json({ error: "Public room data is not configured" }, { status: 503 });
+    }
+
     const { searchParams } = new URL(request.url);
     const type = searchParams.get("type");
     const minPrice = searchParams.get("minPrice");
@@ -32,7 +37,8 @@ export async function GET(request) {
       return NextResponse.json({ error: "Valid checkIn and checkOut dates are required" }, { status: 400 });
     }
 
-    let query = supabase.from("rooms").select("*");
+    const roomClient = showAll ? supabaseAdmin : publicSupabase;
+    let query = roomClient.from("rooms").select("*");
     if (!showAll) query = query.eq("status", "available");
 
     if (type) query = query.eq("type", type);
@@ -51,7 +57,7 @@ export async function GET(request) {
 
     // If date filters provided, exclude rooms with conflicting bookings
     if (checkIn && checkOut && data) {
-      const { data: conflicting, error: conflictError } = await supabase
+      const { data: conflicting, error: conflictError } = await supabaseAdmin
         .from("bookings")
         .select("room_id, status, created_at")
         .in("status", ["pending", "confirmed", "checked-in"])

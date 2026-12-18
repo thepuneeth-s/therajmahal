@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { supabaseAdmin as supabase } from "@/lib/supabaseAdmin";
+import { isSupabaseConfigured, supabase as publicSupabase } from "@/lib/supabase";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { authorizeRequest } from "@/lib/auth-server";
 
 export const dynamic = "force-dynamic";
@@ -7,10 +8,14 @@ export const dynamic = "force-dynamic";
 // GET /api/rooms/[id] - supports both UUID and slug
 export async function GET(request, { params }) {
   try {
+    if (!isSupabaseConfigured) {
+      return NextResponse.json({ error: "Public room data is not configured" }, { status: 503 });
+    }
+
     const { id } = await params;
     const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
-    let query = supabase.from("rooms").select("*");
+    let query = publicSupabase.from("rooms").select("*");
     query = isUUID ? query.eq("id", id) : query.eq("slug", id);
 
     const { data, error } = await query.single();
@@ -18,7 +23,7 @@ export async function GET(request, { params }) {
     if (!data) return NextResponse.json({ error: "Room not found" }, { status: 404 });
 
     // Fetch approved reviews for the room
-    const { data: reviews } = await supabase
+    const { data: reviews } = await publicSupabase
       .from("reviews")
       .select("*, profiles(full_name)")
       .eq("room_id", data.id)
@@ -44,7 +49,7 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ error: "Room update contains unsupported fields" }, { status: 400 });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("rooms")
       .update(body)
       .eq("id", id)
