@@ -94,22 +94,36 @@ async function syncOffers() {
     .in("slug", records.map((offer) => offer.slug));
   if (verifyError) throw verifyError;
 
-  const activeByCategory = new Map();
+  const expectedActiveByCategory = new Map();
+  for (const record of records) {
+    if (record.is_active) {
+      expectedActiveByCategory.set(
+        record.category,
+        (expectedActiveByCategory.get(record.category) || 0) + 1,
+      );
+    }
+  }
+
+  const actualActiveByCategory = new Map();
   for (const offer of syncedOffers) {
     if (!offer.is_active) continue;
-    activeByCategory.set(offer.category, (activeByCategory.get(offer.category) || 0) + 1);
+    actualActiveByCategory.set(
+      offer.category,
+      (actualActiveByCategory.get(offer.category) || 0) + 1,
+    );
   }
 
   if (syncedOffers.length !== OFFERS.length || [...validCategories].some((category) => {
-    const expected = OFFERS.filter((offer) => offer.category === category).length;
-    return activeByCategory.get(category) !== expected;
+    return (actualActiveByCategory.get(category) || 0) !== (expectedActiveByCategory.get(category) || 0);
   })) {
-    throw new Error("Offer sync verification failed; expected 18 active packages in six categories.");
+    throw new Error("Offer sync verification failed; saved package count or active status did not match the configured data.");
   }
 
   console.log("Offers synced and verified:");
   for (const category of validCategories) {
-    console.log(`  ${category}: ${activeByCategory.get(category)}`);
+    const categoryOffers = records.filter((offer) => offer.category === category);
+    const activeCount = actualActiveByCategory.get(category) || 0;
+    console.log(`  ${category}: ${activeCount} active, ${categoryOffers.length - activeCount} expired`);
   }
 }
 

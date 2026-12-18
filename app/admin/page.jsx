@@ -11,15 +11,28 @@ import {
   Star,
   ArrowRight,
   Loader2,
+  Crown,
+  Mail,
+  Clock3,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { useRealtime } from "@/hooks/useRealtime";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [currentTime, setCurrentTime] = useState(null);
+  const { user, profile } = useAuth();
+
+  useEffect(() => {
+    const updateTime = () => setCurrentTime(new Date());
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -108,18 +121,67 @@ export default function AdminDashboardPage() {
     if (room.status === "maintenance") roomTypeMap[name].maintenance += 1;
   });
   const roomStatus = Object.entries(roomTypeMap).map(([type, data]) => ({ type, ...data }));
+  const adminName = profile?.full_name || user?.user_metadata?.full_name || "Hotel Administrator";
+  const adminEmail = profile?.email || user?.email || "Admin account";
+  const loyaltyTier = profile?.loyalty_tier || "Bronze";
+  const dateFormatter = new Intl.DateTimeFormat("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+  const timeFormatter = new Intl.DateTimeFormat("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      <Card className="overflow-hidden border-midnight-800 bg-gradient-to-br from-midnight-950 via-midnight-900 to-crimson-950 text-marble-50 shadow-xl">
+        <CardContent className="flex flex-col gap-6 p-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-gold-300/50 bg-gold-400/10">
+              <Crown className="h-7 w-7 text-gold-300" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-[0.2em] text-gold-300">The Rajmahal Grand · Administration</p>
+              <h1 className="mt-1 truncate font-display text-2xl text-white">{adminName}</h1>
+              <p className="mt-1 flex items-center gap-2 text-sm text-marble-300">
+                <Mail className="h-4 w-4 shrink-0 text-gold-300" />
+                <span className="truncate">{adminEmail}</span>
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="rounded-xl border border-gold-300/25 bg-white/5 px-4 py-3">
+              <p className="text-[10px] uppercase tracking-[0.18em] text-marble-300">Loyalty level</p>
+              <p className="mt-1 flex items-center gap-2 font-heading text-gold-200">
+                <Crown className="h-4 w-4" /> {loyaltyTier}
+              </p>
+              <p className="mt-1 text-xs text-marble-300">{Number(profile?.loyalty_points || 0).toLocaleString("en-IN")} points</p>
+            </div>
+            <div className="min-w-52 rounded-xl border border-gold-300/25 bg-white/5 px-4 py-3">
+              <p className="text-[10px] uppercase tracking-[0.18em] text-marble-300">India · Live local time</p>
+              <p className="mt-1 flex items-center gap-2 font-heading text-white">
+                <Clock3 className="h-4 w-4 text-gold-300" />
+                {currentTime ? timeFormatter.format(currentTime) : "Loading time"}
+              </p>
+              <p className="mt-1 text-xs text-marble-300">
+                {currentTime ? dateFormatter.format(currentTime) : " "}
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl text-midnight-900">Dashboard</h1>
-          <p className="text-marble-500 text-sm font-body">Welcome back, Admin. Here&apos;s your hotel overview.</p>
-        </div>
-        <div className="flex items-center gap-2 text-sm text-marble-500 font-body">
-          <CalendarDays className="w-4 h-4" />
-          {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          <p className="text-marble-500 text-sm font-body">Welcome back, {adminName}. Here&apos;s your hotel overview.</p>
         </div>
       </div>
 

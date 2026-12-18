@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { cn } from "../../lib/utils";
 import { LogoModal, useLogoModal } from "../ui/LogoModal";
+import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard,
   CalendarCheck,
@@ -36,6 +37,9 @@ export default function AdminSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
   const logoModal = useLogoModal();
+  const { user, profile } = useAuth();
+  const adminName = profile?.full_name || user?.user_metadata?.full_name || "Administrator";
+  const adminEmail = profile?.email || user?.email || "Admin account";
 
   return (
     <aside
@@ -91,8 +95,8 @@ export default function AdminSidebar() {
           </div>
           {!collapsed && (
             <div className="flex-1 min-w-0">
-              <p className="text-marble-200 text-sm font-heading truncate">Admin</p>
-              <p className="text-marble-500 text-xs truncate">Super Admin</p>
+              <p className="text-marble-200 text-sm font-heading truncate">{adminName}</p>
+              <p className="text-marble-500 text-xs truncate" title={adminEmail}>{adminEmail}</p>
             </div>
           )}
         </div>

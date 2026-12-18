@@ -252,6 +252,9 @@ export default function AdminOffersPage() {
             <label className="text-xs">Badge tag
               <Input value={form.tag || ""} onChange={(event) => setForm({ ...form, tag: event.target.value })} />
             </label>
+            <label className="text-xs">Display order
+              <Input type="number" min="0" step="1" value={form.sort_order ?? 100} onChange={(event) => setForm({ ...form, sort_order: event.target.value })} />
+            </label>
             <label className="text-xs">Image URL
               <Input type="url" required value={form.image || ""} onChange={(event) => setForm({ ...form, image: event.target.value })} />
             </label>

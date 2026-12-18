@@ -145,8 +145,7 @@ lib/            Supabase, Razorpay, Resend, validation, formatting, and helpers
 stores/         Zustand auth, booking, filter, and notification stores
 supabase/
 	migrations/   Database schema and follow-up migrations
-	seed.sql      Example room and offer records
-scripts/        Room seeding and favicon utility scripts
+scripts/        Inventory/package sync and favicon utility scripts
 public/         Static images, icons, and web manifest
 ```
 
@@ -165,7 +164,7 @@ The Supabase migrations define the main entities below:
 
 The schema has eight core tables plus `admin_otp` (nine tables total). Row Level Security is enabled and policies are defined in the Supabase migrations. Server routes using the service-role key also perform their own authorization checks because service-role database requests bypass RLS.
 
-Migration `004_booking_payments_and_sms.sql` adds booking consent/payment notification fields and a GiST exclusion constraint that prevents overlapping active stays. Migration `005_razorpay_payments.sql` adds Razorpay order/payment IDs. Review and resolve any existing overlapping reservations before applying migration 004. Apply all migrations before using the database-backed pages and APIs. The optional `supabase/seed.sql` file contains sample room and offer data; review its validity dates and image paths before using it as production content.
+Migration `004_booking_payments_and_sms.sql` adds booking consent/payment notification fields and a GiST exclusion constraint that prevents overlapping active stays. Migration `005_razorpay_payments.sql` adds Razorpay order/payment IDs. Review and resolve any existing overlapping reservations before applying migration 004. Apply the migration sequence in the setup instructions before using the database-backed pages and APIs.
 
 ## Run Locally
 
@@ -191,8 +190,8 @@ Open `http://localhost:3000`.
 ### Set up Supabase
 
 1. Create a Supabase project and configure its URL, anon key, and service-role key in `.env.local`.
-2. Apply the SQL migrations in `supabase/migrations/` in order. Review existing reservations for overlapping active stays before applying migration 004.
-3. Optionally load `supabase/seed.sql` for sample room and offer records. Inspect sample content before using it outside local development.
+2. In the Supabase SQL Editor, apply these migrations once, in this order: `001_schema.sql`, `002_admin_otp.sql`, `003_fix_rls_recursion.sql`, `004_booking_payments_and_sms.sql`, `005_razorpay_payments.sql`, `006_offer_packages.sql`, and `007_room_inventory_management.sql`. Migration `004` adds a constraint that rejects overlapping active stays; inspect existing reservations before applying it to any database that already contains bookings.
+3. Do not run sample seed data for production. Use the room inventory sync and offer sync below to load the configured 253 physical rooms and 18 packages.
 4. Configure the Razorpay, Resend, and optional Twilio settings below for the integrations you plan to use.
 
 ### Environment variables
@@ -235,25 +234,25 @@ npm run start    # Serve the production build
 
 ### Room inventory sync
 
-The room inventory sync previews the configured physical-room counts by default. Run it with `--apply` only after confirming the inventory and Supabase project:
+After all migrations are applied, preview the configured physical-room counts. Confirm the selected Supabase project before applying the sync:
 
 ```bash
 npm run sync:room-inventory
 npm run sync:room-inventory -- --apply
 ```
 
-It uses `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (or their server-side aliases), preserves existing room IDs and statuses, and upserts uniquely-slugged room records. It does not delete rooms or bookings.
+It uses `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (or their server-side aliases), preserves matching room IDs and statuses, and upserts uniquely-slugged room records. It does not delete rooms or bookings.
 
 ### Offers and packages
 
-The Offers page reads non-archived, non-expired records from `/api/offers`; the shared package data in `lib/offers.js` is the source for database synchronization. Apply `supabase/migrations/006_offer_packages.sql` in the Supabase SQL Editor before the initial offer sync:
+The Offers page reads non-archived, non-expired records from `/api/offers`; the shared package data in `lib/offers.js` is the source for database synchronization. After applying migration 006, preview and apply the package sync:
 
 ```bash
 npm run sync:offers
 npm run sync:offers -- --apply
 ```
 
-The sync preserves offer IDs, upserts by slug, and does not delete database records.
+The sync preserves offer IDs, upserts by slug, and does not delete database records. Expired packages are saved as inactive and reported separately; they are not shown to guests.
 
 Room managers use `supabase/migrations/007_room_inventory_management.sql` to enable archive/restore and the public room-photo bucket. Room deletion from the admin UI archives the record rather than deleting booking-linked inventory. Apply migration 007 before using the room archive/restore or photo-upload features.
 
@@ -263,7 +262,7 @@ Supabase Auth remains the identity/password store in both modes. `NEXT_PUBLIC_AU
 
 The booking UI opens Razorpay Checkout; it does not collect or store payment details. Booking prices are recalculated server-side, orders are created in INR from the stored booking total, and payments are verified using the Razorpay payment signature and payment API before confirmation. This checkout verification uses `RAZORPAY_KEY_SECRET`; it does not require `RAZORPAY_WEBHOOK_SECRET`. Signed webhook delivery is a separate backup path and requires the webhook secret configured in the Razorpay dashboard. Without it, `/api/webhooks/razorpay` safely rejects webhook requests, while a successful Checkout can still be verified through `/api/payments/verify`. The database constraint blocks overlapping active stays. Payment confirmation emails and SMS are attempted after payment; SMS requires explicit guest opt-in and complete Twilio configuration.
 
-Room browsing and room details are public and do not require a guest login. The room APIs use Supabase's publishable/anon key and the `"Anyone can view rooms"` RLS policy; applying the migrations that create `public.rooms` is still required. If the table is missing, room pages cannot load inventory until migrations 001–005 are applied and room records are added (optionally with the reviewed seed file).
+Room browsing and room details are public and do not require a guest login. The room APIs use Supabase's publishable/anon key and the `"Anyone can view rooms"` RLS policy; apply the full migration sequence above and run the room inventory sync before expecting room pages to show inventory.
 
 API handlers that expose guest, admin, profile, booking, or moderation data enforce authorization server-side. This repository still requires deployment-specific setup and staging verification; code changes cannot validate real provider credentials, webhook delivery, email deliverability, or database migration success.
 
