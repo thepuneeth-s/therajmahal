@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 function BookingSuccessContent() {
   const searchParams = useSearchParams();
   const bookingRef = searchParams.get("booking_ref");
-  const [state, setState] = useState({ loading: true, error: "", paymentReceived: false, confirmed: false, bookingRef: "" });
+  const [state, setState] = useState({ loading: true, error: "", paymentReceived: false, confirmed: false, bookingRef: "", roomName: "" });
 
   useEffect(() => {
     let active = true;
@@ -18,7 +18,7 @@ function BookingSuccessContent() {
 
     async function verifyPayment() {
       if (!bookingRef) {
-        setState({ loading: false, error: "No booking reference was provided.", paymentReceived: false, confirmed: false, bookingRef: "" });
+        setState({ loading: false, error: "No booking reference was provided.", paymentReceived: false, confirmed: false, bookingRef: "", roomName: "" });
         return;
       }
 
@@ -33,7 +33,7 @@ function BookingSuccessContent() {
           timer = setTimeout(verifyPayment, 2000);
         }
       } catch (error) {
-        if (active) setState({ loading: false, error: error.message, paymentReceived: false, confirmed: false, bookingRef: "" });
+        if (active) setState({ loading: false, error: error.message, paymentReceived: false, confirmed: false, bookingRef: "", roomName: "" });
       }
     }
 
@@ -64,9 +64,17 @@ function BookingSuccessContent() {
           <p className="font-script text-2xl text-gold-500 mb-6">The Rajmahal Grand</p>
 
           {state.bookingRef && (
-            <div className="bg-marble-50 rounded-xl p-6 mb-8 border border-marble-200">
-              <p className="text-midnight-500 text-sm font-body mb-2">Your Booking Reference</p>
-              <p className="font-display text-2xl text-crimson-700 tracking-[0.12em]">{state.bookingRef}</p>
+            <div className="mb-8 space-y-3 rounded-xl border border-marble-200 bg-marble-50 p-6">
+              <div>
+                <p className="mb-2 font-body text-sm text-midnight-500">Your Booking Reference</p>
+                <p className="break-all font-display text-xl text-crimson-700 tracking-[0.12em] sm:text-2xl">{state.bookingRef}</p>
+              </div>
+              {state.roomName && (
+                <div className="border-t border-marble-200 pt-3">
+                  <p className="font-body text-sm text-midnight-500">Assigned room</p>
+                  <p className="font-heading font-semibold text-midnight-900">{state.roomName}</p>
+                </div>
+              )}
             </div>
           )}
 

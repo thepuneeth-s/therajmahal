@@ -15,6 +15,7 @@ import { EXTRAS } from "@/lib/constants";
 import { formatPrice } from "@/lib/formatters";
 import useAuthStore from "@/stores/authStore";
 import { launchRazorpayCheckout } from "@/lib/razorpay-checkout";
+import { getRoomTypeSlug, groupRoomsByType } from "@/lib/room-utils";
 
 const steps = [
   { id: 1, label: "Room & Dates", icon: BedDouble },
@@ -115,7 +116,12 @@ function BookingContent() {
     }
   }, [profile, user]);
 
-  const selectedRoom = availableRooms.find((r) => r.slug === booking.roomId || r.id === booking.roomId);
+  const bookingRoomTypes = useMemo(() => groupRoomsByType(availableRooms), [availableRooms]);
+  const selectedRoom = bookingRoomTypes.find((r) =>
+    r.slug === booking.roomId
+    || r.id === booking.roomId
+    || r.typeSlug === getRoomTypeSlug(booking.roomId)
+  );
 
   const updateBooking = (key, value) => {
     setBooking((prev) => ({ ...prev, [key]: value }));
@@ -237,7 +243,7 @@ function BookingContent() {
                       <div className="inline-block w-8 h-8 border-3 border-gold-200 border-t-gold-600 rounded-full animate-spin mb-3" />
                       <p className="text-midnight-400 font-body text-sm">Loading rooms...</p>
                     </div>
-                  ) : availableRooms.map((room) => {
+                  ) : bookingRoomTypes.map((room) => {
                       const roomKey = room.slug || room.id;
                       const isSelected = booking.roomId === roomKey || booking.roomId === room.id;
                       const price = room.base_price || room.basePrice || 0;
@@ -272,6 +278,9 @@ function BookingContent() {
                             <div className="flex items-center gap-2 mb-1">
                               <span className="font-heading font-semibold text-midnight-950 text-sm">{room.name}</span>
                             </div>
+                            <p className="text-[11px] text-peacock-700">
+                              {room.availableCount} {room.availableCount === 1 ? "room" : "rooms"} available
+                            </p>
                             <div className="flex items-center gap-3 text-xs text-midnight-400 font-body">
                               <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {room.capacity}</span>
                               {roomSize && <span>{roomSize}</span>}

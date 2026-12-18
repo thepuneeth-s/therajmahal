@@ -128,7 +128,7 @@ export default function OffersSection() {
         {/* View All */}
         <div className="text-center mt-12">
           <Link href="/offers">
-            <Button variant="gold" size="lg">
+            <Button variant="gold" size="lg" className="px-4 text-base sm:px-10 sm:text-lg">
               View All Royal Packages
               <ArrowRight className="w-5 h-5 ml-2" />
             </Button>

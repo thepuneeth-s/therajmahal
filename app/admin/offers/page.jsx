@@ -162,7 +162,7 @@ export default function AdminOffersPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <h1 className="font-display text-2xl text-midnight-900">Offers & Packages</h1>
           <p className="text-sm text-marble-500">Live Supabase records · {activeOffers.length} guest-visible · {offers.length - activeOffers.length} archived or expired</p>
         </div>
@@ -184,7 +184,7 @@ export default function AdminOffersPage() {
       {loading ? (
         <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-crimson-700" /></div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
           {offers.map((offer) => (
             <Card key={offer.id} className={`border-gold-200/50 ${!offer.is_active ? "opacity-60" : ""}`}>
               <CardContent className="space-y-3 p-5">

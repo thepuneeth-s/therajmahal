@@ -177,7 +177,7 @@ function VideoShowcase() {
   };
 
   return (
-    <section ref={sectionRef} className="relative bg-midnight-950 overflow-hidden" style={{ minHeight: "100vh" }}>
+    <section ref={sectionRef} className="relative min-h-screen overflow-hidden bg-midnight-950" style={{ minHeight: "100svh" }}>
       {/* Ambient background glow */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(183,135,38,0.06),transparent_70%)]" />
 
@@ -235,18 +235,35 @@ function VideoShowcase() {
           phase !== "text" ? "opacity-100" : "opacity-0"
         }`}
       >
+        <div className="absolute inset-0 overflow-hidden lg:hidden">
+          <Image
+            src="/assets/the-royal-grand.avif"
+            alt=""
+            fill
+            className="scale-110 object-cover blur-2xl opacity-50"
+            sizes="100vw"
+            aria-hidden="true"
+          />
+          <div className="absolute inset-0 bg-midnight-950/40" />
+        </div>
+
         {/* Video */}
         <video
           ref={videoRef}
           src="/assets/wshbtaj.mp4"
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
+          width={1920}
+          height={1080}
+          poster="/assets/the-royal-grand.avif"
+          className={`absolute left-0 top-1/2 h-auto w-full -translate-y-1/2 object-contain transition-opacity duration-1000 lg:inset-0 lg:h-full lg:w-full lg:translate-y-0 lg:object-cover ${
             showImage ? "opacity-0" : "opacity-100"
           }`}
           onTimeUpdate={handleTimeUpdate}
           playsInline
           muted
           preload="auto"
-        />
+        >
+          Your browser does not support the video element.
+        </video>
 
         {/* Image Reveal */}
         <div

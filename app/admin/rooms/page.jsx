@@ -261,7 +261,7 @@ export default function AdminRoomsPage() {
       {error && !editorOpen && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
       {notice && <p className="rounded-lg bg-green-50 p-3 text-sm text-green-700" role="status">{notice}</p>}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {[
           ["Active physical rooms", stats.total],
           ["Available", stats.available],
@@ -279,11 +279,11 @@ export default function AdminRoomsPage() {
 
       <Card className="border-gold-200/50">
         <CardContent className="flex flex-col gap-4 p-4 sm:flex-row">
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-marble-400" />
             <Input placeholder="Search rooms or category..." value={search} onChange={(event) => setSearch(event.target.value)} className="pl-10" />
           </div>
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="rounded-lg border border-marble-200 px-3 py-2 text-sm">
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="w-full rounded-lg border border-marble-200 px-3 py-2 text-sm sm:w-auto">
             {["all", "available", "occupied", "maintenance", "reserved", "archived"].map((status) => (
               <option key={status} value={status}>{status === "all" ? "All active rooms" : status}</option>
             ))}
@@ -294,7 +294,7 @@ export default function AdminRoomsPage() {
       {loading ? (
         <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-crimson-700" /></div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
           {filtered.map((room) => (
             <Card key={room.id} className={`overflow-hidden border-gold-200/50 ${!room.is_active ? "opacity-70" : ""}`}>
               <div className="relative h-40 bg-marble-100">

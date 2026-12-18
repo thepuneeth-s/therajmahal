@@ -29,7 +29,7 @@ function LegacySection() {
               />
             </div>
             {/* Floating Card */}
-            <div className="absolute -bottom-6 -right-6 bg-crimson-700 text-marble-50 rounded-2xl p-6 shadow-2xl max-w-[220px]">
+            <div className="absolute -bottom-6 right-0 rounded-2xl bg-crimson-700 p-6 text-marble-50 shadow-2xl max-w-[220px] sm:-right-6">
               <p className="font-display text-4xl text-gold-400 mb-1">25+</p>
               <p className="font-heading text-sm tracking-wider">Years of Royal Hospitality</p>
             </div>
@@ -516,13 +516,13 @@ function NewsletterCTA() {
           and early access to seasonal packages.
         </p>
         <ScaleIn delay={200}>
-        <div className="max-w-md mx-auto flex gap-3">
+        <div className="mx-auto flex max-w-md flex-col gap-3 sm:flex-row">
           <input
             type="email"
             placeholder="Your email address"
-            className="flex-1 h-13 px-6 rounded-lg bg-white/10 border border-marble-300/30 text-marble-50 font-body placeholder:text-marble-400 focus:outline-none focus:ring-2 focus:ring-gold-400 backdrop-blur-sm"
+            className="h-13 w-full min-w-0 flex-1 rounded-lg border border-marble-300/30 bg-white/10 px-6 font-body text-marble-50 placeholder:text-marble-400 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-gold-400"
           />
-          <button className="h-13 px-8 bg-gold-400 text-midnight-950 rounded-lg font-heading font-semibold tracking-wider hover:bg-gold-300 transition-colors shadow-lg">
+          <button className="h-13 w-full shrink-0 rounded-lg bg-gold-400 px-6 font-heading font-semibold tracking-wider text-midnight-950 shadow-lg transition-colors hover:bg-gold-300 sm:w-auto sm:px-8">
             Subscribe
           </button>
         </div>

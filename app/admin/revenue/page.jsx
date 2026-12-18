@@ -57,12 +57,12 @@ export default function AdminRevenuePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl text-midnight-900">Revenue & Reports</h1>
           <p className="text-marble-500 text-sm font-body">Financial overview and analytics</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
@@ -79,7 +79,7 @@ export default function AdminRevenuePage() {
       </div>
 
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         {statCards.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -98,14 +98,14 @@ export default function AdminRevenuePage() {
         })}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {/* Monthly Revenue Chart */}
-        <Card className="lg:col-span-2 border-gold-200/50">
+        <Card className="xl:col-span-2 border-gold-200/50">
           <CardHeader>
             <CardTitle>Monthly Revenue</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-end gap-2 h-56">
+            <div className="flex min-w-0 items-end gap-2 overflow-x-auto h-56">
               {(data.monthlyRevenue || []).map((m) => (
                 <div key={m.month} className="flex-1 flex flex-col items-center gap-1">
                   <span className="text-[10px] font-heading text-marble-500">₹{(m.revenue / 100000).toFixed(1)}L</span>

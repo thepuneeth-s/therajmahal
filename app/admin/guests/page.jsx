@@ -65,7 +65,7 @@ export default function AdminGuestsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl text-midnight-900">Guest Management</h1>
           <p className="text-marble-500 text-sm font-body">{guests.length} registered guests</p>
@@ -76,7 +76,7 @@ export default function AdminGuestsPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {[
           { label: "Total Guests", value: guests.length, icon: Users },
           { label: "Platinum", value: guests.filter((g) => g.loyalty_tier === "Platinum").length, icon: Crown },
@@ -104,7 +104,7 @@ export default function AdminGuestsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-marble-400" />
             <Input placeholder="Search name or email..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
             {["all", "Platinum", "Gold", "Silver", "Bronze"].map((t) => (
               <button
                 key={t}
@@ -123,7 +123,7 @@ export default function AdminGuestsPage() {
       {/* Table */}
       <Card className="border-gold-200/50">
         <CardContent className="p-0 overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full min-w-[760px]">
             <thead>
               <tr className="border-b border-marble-200 bg-marble-50">
                 <th className="text-left text-xs font-heading text-marble-500 uppercase tracking-wider p-4">Guest</th>

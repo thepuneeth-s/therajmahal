@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/Badge";
 import RoomGallery from "@/components/rooms/RoomGallery";
 import RoomAmenities from "@/components/rooms/RoomAmenities";
 import { formatPrice } from "@/lib/formatters";
+import { getRoomTypeName } from "@/lib/room-utils";
 
 export default function RoomDetailPage() {
   const params = useParams();
@@ -135,6 +136,7 @@ export default function RoomDetailPage() {
     ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
     : "5.0";
   const roomSize = room.size_sqft ? `${room.size_sqft} sq ft` : room.size || "Spacious";
+  const roomTypeName = getRoomTypeName(room.name);
 
   return (
     <div className="pt-28 pb-16 bg-marble-50 min-h-screen">
@@ -146,19 +148,19 @@ export default function RoomDetailPage() {
             All Rooms
           </Link>
           <span>/</span>
-          <span className="text-midnight-800">{room.name}</span>
+          <span className="text-midnight-800">{roomTypeName}</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
           {/* Left — Gallery & Details */}
           <div className="lg:col-span-2 space-y-8">
             {/* Gallery */}
-            <RoomGallery images={room.images || [room.thumbnail].filter(Boolean)} roomName={room.name} />
+            <RoomGallery images={room.images || [room.thumbnail].filter(Boolean)} roomName={roomTypeName} />
 
             {/* Room Info */}
             <div>
               <div className="flex items-center gap-3 mb-2">
-                <Badge variant="gold">{room.name}</Badge>
+                <Badge variant="gold">{roomTypeName}</Badge>
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <Star key={s} className={`w-4 h-4 ${s <= Math.round(parseFloat(avgRating)) ? 'fill-gold-400 text-gold-400' : 'text-marble-300'}`} />
@@ -168,7 +170,7 @@ export default function RoomDetailPage() {
               </div>
 
               <h1 className="font-display text-3xl md:text-4xl text-crimson-700 mb-4">
-                {room.name}
+                {roomTypeName}
               </h1>
 
               <p className="font-body text-midnight-600 text-lg leading-relaxed mb-6">

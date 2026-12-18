@@ -129,7 +129,10 @@ export default function BookingsPage() {
                 <CardContent className="p-5 flex-1">
                   <div className="flex items-start justify-between mb-3">
                     <div>
-                      <h3 className="font-display text-lg text-midnight-900">{booking.rooms?.name || "Room"}</h3>
+                      <h3 className="font-display text-lg text-midnight-900">{booking.rooms?.name?.replace(/\s+#\d+$/, "") || "Room"}</h3>
+                      {booking.rooms?.name?.match(/#\d+$/)?.[0] && (
+                        <p className="text-xs text-marble-500">Assigned room {booking.rooms.name.match(/#\d+$/)[0]}</p>
+                      )}
                       <p className="text-xs text-marble-500 font-body">Ref: {booking.booking_ref || booking.id}</p>
                     </div>
                     <Badge variant={booking.status === "checked-out" ? "available" : booking.status === "confirmed" ? "confirmed" : booking.status === "cancelled" ? "cancelled" : "pending"}>

@@ -239,13 +239,16 @@ const useAuthStore = create((set, get) => ({
 
   // Logout
   logout: async () => {
-    await fetch("/api/auth/admin-otp/session", { method: "DELETE" });
+    const mfaResponse = await fetch("/api/auth/admin-otp/session", { method: "DELETE" });
+    if (!mfaResponse.ok) throw new Error("Unable to clear the admin verification session");
     if (authProvider === "nextauth") {
-      await signOut({ redirect: false });
+      const result = await signOut({ redirect: false });
+      if (result?.error) throw new Error(result.error);
       set({ user: null, session: null, profile: null });
       return;
     }
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
     set({ user: null, session: null, profile: null });
   },
 

@@ -138,6 +138,12 @@ export default function RoomCard({ room }) {
             )}
           </div>
 
+          {room.availableCount > 1 && (
+            <p className="mb-3 text-xs font-body text-peacock-700">
+              {room.availableCount} rooms available
+            </p>
+          )}
+
           <div className="flex items-center text-crimson-700 font-heading text-sm tracking-wider group-hover:gap-2 gap-1 transition-all">
             View Details <ArrowRight className="w-4 h-4" />
           </div>

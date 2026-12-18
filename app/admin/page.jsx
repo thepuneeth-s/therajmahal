@@ -142,7 +142,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       <Card className="overflow-hidden border-midnight-800 bg-gradient-to-br from-midnight-950 via-midnight-900 to-crimson-950 text-marble-50 shadow-xl">
-        <CardContent className="flex flex-col gap-6 p-6 md:flex-row md:items-center md:justify-between">
+      <CardContent className="flex flex-col gap-5 p-4 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-gold-300/50 bg-gold-400/10">
               <Crown className="h-7 w-7 text-gold-300" />
@@ -156,7 +156,7 @@ export default function AdminDashboardPage() {
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:flex">
             <div className="rounded-xl border border-gold-300/25 bg-white/5 px-4 py-3">
               <p className="text-[10px] uppercase tracking-[0.18em] text-marble-300">Loyalty level</p>
               <p className="mt-1 flex items-center gap-2 font-heading text-gold-200">
@@ -164,7 +164,7 @@ export default function AdminDashboardPage() {
               </p>
               <p className="mt-1 text-xs text-marble-300">{Number(profile?.loyalty_points || 0).toLocaleString("en-IN")} points</p>
             </div>
-            <div className="min-w-52 rounded-xl border border-gold-300/25 bg-white/5 px-4 py-3">
+            <div className="min-w-0 rounded-xl border border-gold-300/25 bg-white/5 px-4 py-3">
               <p className="text-[10px] uppercase tracking-[0.18em] text-marble-300">India · Live local time</p>
               <p className="mt-1 flex items-center gap-2 font-heading text-white">
                 <Clock3 className="h-4 w-4 text-gold-300" />
@@ -178,7 +178,7 @@ export default function AdminDashboardPage() {
         </CardContent>
       </Card>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl text-midnight-900">Dashboard</h1>
           <p className="text-marble-500 text-sm font-body">Welcome back, {adminName}. Here&apos;s your hotel overview.</p>
@@ -186,7 +186,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         {statCards.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -210,17 +210,17 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Two Column */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {/* Revenue Chart */}
-        <Card className="lg:col-span-2 border-gold-200/50">
-          <CardHeader className="flex flex-row items-center justify-between">
+        <Card className="xl:col-span-2 border-gold-200/50">
+          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>Revenue Overview</CardTitle>
             <span className="text-sm text-marble-500 font-body">Last 6 Months</span>
           </CardHeader>
           <CardContent>
-            <div className="flex items-end gap-4 h-48 justify-between">
+            <div className="flex h-48 min-w-0 items-end justify-between gap-2 overflow-x-auto sm:gap-4">
               {(stats.monthlyChart || []).map((d) => (
-                <div key={d.month} className="flex-1 flex flex-col items-center gap-2">
+                <div key={d.month} className="flex min-w-10 flex-1 flex-col items-center gap-2">
                   <span className="text-xs font-heading text-marble-500">₹{(d.revenue / 100000).toFixed(1)}L</span>
                   <div
                     className="w-full bg-gradient-to-t from-crimson-700 to-crimson-500 rounded-t-lg transition-all hover:from-crimson-800 hover:to-crimson-600"
@@ -248,7 +248,7 @@ export default function AdminDashboardPage() {
                 return (
                   <div key={room.type}>
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-heading text-midnight-800 truncate max-w-[60%]">{room.type}</span>
+                      <span className="max-w-[60%] truncate break-words text-xs font-heading text-midnight-800">{room.type}</span>
                       <span className="text-xs text-marble-500 font-body">{room.occupied}/{room.total}</span>
                     </div>
                     <div className="w-full bg-marble-200 rounded-full h-2">
@@ -270,15 +270,15 @@ export default function AdminDashboardPage() {
 
       {/* Recent Bookings */}
       <Card className="border-gold-200/50">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle>Recent Bookings</CardTitle>
           <a href="/admin/bookings" className="text-sm text-crimson-700 font-heading hover:underline flex items-center gap-1">
             View All <ArrowRight className="w-3 h-3" />
           </a>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full">
+          <div className="overflow-x-auto overscroll-x-contain">
+            <table className="w-full min-w-[720px]">
               <thead>
                 <tr className="border-b border-marble-200">
                   <th className="text-left text-xs font-heading text-marble-500 uppercase tracking-wider pb-3">Booking ID</th>

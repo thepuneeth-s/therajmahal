@@ -7,6 +7,7 @@ import Link from "next/link";
 import RoomCard from "@/components/rooms/RoomCard";
 import RoomFilters from "@/components/rooms/RoomFilters";
 import { useRooms } from "@/hooks/useRooms";
+import { groupRoomsByType } from "@/lib/room-utils";
 
 function RoomsContent() {
   const searchParams = useSearchParams();
@@ -49,7 +50,7 @@ function RoomsContent() {
       result = result.filter((r) => r.capacity >= adults);
     }
 
-    return result;
+    return groupRoomsByType(result);
   }, [rooms, activeType, priceRange, adults]);
 
   return (
@@ -267,7 +268,7 @@ function RoomsContent() {
         {!loading && (
         <>
         <p className="text-midnight-500 font-body text-sm mb-6">
-          Showing <span className="font-semibold text-midnight-800">{filteredRooms.length}</span> room{filteredRooms.length !== 1 ? "s" : ""}
+          Showing <span className="font-semibold text-midnight-800">{filteredRooms.length}</span> room type{filteredRooms.length !== 1 ? "s" : ""}
           {adults > 0 && (
             <span>
               {" "}for{" "}
@@ -298,7 +299,7 @@ function RoomsContent() {
             }
 
             return (
-              <div key={room.id} className="relative">
+              <div key={room.typeSlug || room.id} className="relative">
                 {availTag && (
                   <div className={`absolute -top-3 left-4 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-heading tracking-wide border ${availTag.color} shadow-sm`}>
                     <span>{availTag.icon}</span> {availTag.label}

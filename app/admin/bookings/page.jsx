@@ -82,7 +82,7 @@ export default function AdminBookingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl text-midnight-900">Bookings Management</h1>
           <p className="text-marble-500 text-sm font-body">{total} total bookings</p>
@@ -99,7 +99,7 @@ export default function AdminBookingsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-marble-400" />
             <Input placeholder="Search booking ref or guest name..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
           </div>
-          <div className="flex gap-2 flex-wrap">
+          <div className="flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible">
             {["all", "confirmed", "pending", "checked-in", "checked-out", "cancelled"].map((s) => (
               <button
                 key={s}
@@ -123,7 +123,7 @@ export default function AdminBookingsPage() {
               <Loader2 className="w-6 h-6 animate-spin text-crimson-700" />
             </div>
           ) : (
-            <table className="w-full">
+            <table className="w-full min-w-[860px]">
               <thead>
                 <tr className="border-b border-marble-200 bg-marble-50">
                   <th className="text-left text-xs font-heading text-marble-500 uppercase tracking-wider p-4">Booking</th>
@@ -144,7 +144,10 @@ export default function AdminBookingsPage() {
                       <p className="text-sm font-heading text-midnight-800">{b.guest_name || "—"}</p>
                       <p className="text-xs text-marble-500 font-body">{b.guest_email || ""}</p>
                     </td>
-                    <td className="p-4 text-sm font-body text-marble-700">{b.rooms?.name || "—"}</td>
+                    <td className="p-4">
+                      <p className="text-sm font-body text-marble-700">{b.rooms?.name?.replace(/\s+#\d+$/, "") || "—"}</p>
+                      {b.rooms?.name?.match(/#\d+$/)?.[0] && <p className="text-xs text-marble-500">Assigned {b.rooms.name.match(/#\d+$/)[0]}</p>}
+                    </td>
                     <td className="p-4">
                       <p className="text-xs font-body text-midnight-700">
                         {b.check_in ? new Date(b.check_in).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—"}
@@ -210,7 +213,7 @@ export default function AdminBookingsPage() {
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-marble-500 font-body">
             Showing {(page - 1) * perPage + 1}-{Math.min(page * perPage, total)} of {total}
           </p>

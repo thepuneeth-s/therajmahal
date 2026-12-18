@@ -80,7 +80,7 @@ export default function AdminReviewsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl text-midnight-900">Reviews Management</h1>
           <p className="text-marble-500 text-sm font-body">{reviews.length} total reviews • {avgRating} avg rating</p>
@@ -88,7 +88,7 @@ export default function AdminReviewsPage() {
       </div>
 
       {/* Rating Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
         {[5, 4, 3, 2, 1].map((rating) => {
           const count = reviews.filter((r) => r.rating === rating).length;
           return (
@@ -114,7 +114,7 @@ export default function AdminReviewsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-marble-400" />
             <Input placeholder="Search reviews..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
             {["all", "approved", "pending", "rejected"].map((s) => (
               <button
                 key={s}
@@ -142,18 +142,18 @@ export default function AdminReviewsPage() {
 
           return (
             <Card key={review.id} className={`border-gold-200/50 ${review.status === "rejected" ? "border-red-300 bg-red-50/30" : ""}`}>
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-3">
+              <CardContent className="p-4 sm:p-5">
+                <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex min-w-0 items-center gap-3">
                     <div className="w-10 h-10 bg-gradient-to-br from-crimson-700 to-crimson-900 rounded-full flex items-center justify-center text-marble-50 text-xs font-display">
                       {guestName.split(" ").map((n) => n[0]).join("")}
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-heading text-sm text-midnight-900">{guestName}</p>
-                      <p className="text-xs text-marble-500 font-body">{roomName} • {reviewDate}</p>
+                      <p className="break-words text-xs text-marble-500 font-body">{roomName} • {reviewDate}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className={`px-2 py-1 rounded-full text-xs font-heading flex items-center gap-1 ${RATING_COLORS[review.rating] || "bg-gray-50 text-gray-600"}`}>
                       <Star className="w-3 h-3 fill-current" /> {review.rating}.0
                     </span>
@@ -164,7 +164,7 @@ export default function AdminReviewsPage() {
                 </div>
                 {review.title && <p className="text-sm font-heading text-midnight-800 mb-1">{review.title}</p>}
                 <p className="text-sm text-midnight-700 font-body leading-relaxed mb-4">{reviewText}</p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {review.status === "pending" && (
                     <>
                       <Button variant="default" size="sm" onClick={() => handleStatusUpdate(review.id, "approved")}>

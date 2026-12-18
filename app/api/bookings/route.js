@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { EXTRAS } from "@/lib/constants";
 import { authorizeRequest, getAuthContext } from "@/lib/auth-server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { getRoomTypeSlug } from "@/lib/room-utils";
 
 export const dynamic = "force-dynamic";
 
@@ -113,27 +114,53 @@ export async function POST(request) {
       return NextResponse.json({ error: "Booking email must match the signed-in account" }, { status: 403 });
     }
 
-    const { data: room, error: roomError } = await supabaseAdmin
+    const { data: requestedRoom, error: roomError } = await supabaseAdmin
       .from("rooms")
-      .select("id, name, base_price, capacity, status")
+      .select("id, name, slug, type, base_price, capacity, status, is_active, sort_order")
       .eq("id", roomId)
       .single();
-    if (roomError || !room) return NextResponse.json({ error: "Room not found" }, { status: 404 });
-    if (room.status !== "available") return NextResponse.json({ error: "Room is not available" }, { status: 409 });
-    if (guests > room.capacity) return NextResponse.json({ error: "Guest count exceeds room capacity" }, { status: 400 });
+    if (roomError || !requestedRoom || !requestedRoom.is_active) {
+      return NextResponse.json({ error: "Room type is not available" }, { status: 404 });
+    }
+
+    const typeSlug = getRoomTypeSlug(requestedRoom.slug);
+    let candidates = [requestedRoom];
+    if (typeSlug !== requestedRoom.slug) {
+      const { data: roomUnits, error: unitsError } = await supabaseAdmin
+        .from("rooms")
+        .select("id, name, slug, type, base_price, capacity, status, is_active, sort_order")
+        .eq("type", requestedRoom.type)
+        .eq("is_active", true)
+        .eq("status", "available")
+        .like("slug", `${typeSlug}-%`)
+        .order("sort_order", { ascending: true });
+      if (unitsError) throw unitsError;
+      const exactUnits = (roomUnits || []).filter((candidate) =>
+        candidate.slug.startsWith(`${typeSlug}-`)
+        && /^\d+$/.test(candidate.slug.slice(typeSlug.length + 1))
+      );
+      candidates = exactUnits;
+    } else if (requestedRoom.status !== "available") {
+      return NextResponse.json({ error: "Room is not available" }, { status: 409 });
+    }
+
+    candidates = candidates.filter((candidate) => candidate.status === "available" && candidate.is_active);
+    if (!candidates.length) {
+      return NextResponse.json({ error: "No rooms of this type are available" }, { status: 409 });
+    }
+    if (!candidates.some((candidate) => guests <= candidate.capacity)) {
+      return NextResponse.json({ error: "Guest count exceeds room capacity" }, { status: 400 });
+    }
 
     const nights = nightsBetween(checkIn, checkOut);
-    const roomTotal = Number(room.base_price) * nights;
     const extrasTotal = selectedExtras.reduce((sum, extra) => sum + extra.price, 0);
-    const tax = Math.round((roomTotal + extrasTotal) * 0.18 * 100) / 100;
-    const totalAmount = Math.round((roomTotal + extrasTotal + tax) * 100) / 100;
     const bookingRef = `RMG-${new Date().getFullYear()}-${randomBytes(12).toString("hex").toUpperCase()}`;
 
     const pendingExpiry = new Date(Date.now() - 30 * 60 * 1000).toISOString();
     const { error: expireError } = await supabaseAdmin
       .from("bookings")
       .update({ status: "cancelled" })
-      .eq("room_id", room.id)
+      .in("room_id", candidates.map((candidate) => candidate.id))
       .eq("status", "pending")
       .eq("payment_status", "pending")
       .lt("created_at", pendingExpiry)
@@ -141,44 +168,75 @@ export async function POST(request) {
       .gt("check_out", checkIn);
     if (expireError) throw expireError;
 
-    const { data: booking, error } = await supabaseAdmin
+    const { data: conflicts, error: conflictsError } = await supabaseAdmin
       .from("bookings")
-      .insert({
-        booking_ref: bookingRef,
-        room_id: room.id,
-        user_id: auth?.user.id || null,
-        check_in: checkIn,
-        check_out: checkOut,
-        guests,
-        guest_name: guestName.trim(),
-        guest_email: guestEmail.trim().toLowerCase(),
-        guest_phone: guestPhone?.replace(/[\s()-]/g, "") || null,
-        sms_opt_in: smsOptIn,
-        sms_status: smsOptIn ? "pending" : "not_requested",
-        email_status: "pending",
-        terms_accepted_at: new Date().toISOString(),
-        special_requests: specialRequests?.trim() || null,
-        extras: selectedExtras.map((extra) => extra.id),
-        nights,
-        room_total: roomTotal,
-        extras_total: extrasTotal,
-        tax,
-        total_amount: totalAmount,
-        status: "pending",
-        payment_status: "pending",
-      })
-      .select("id, booking_ref, total_amount, payment_status")
-      .single();
+      .select("room_id")
+      .in("room_id", candidates.map((candidate) => candidate.id))
+      .in("status", ["pending", "confirmed", "checked-in"])
+      .lt("check_in", checkOut)
+      .gt("check_out", checkIn);
+    if (conflictsError) throw conflictsError;
 
-    if (error?.code === "23P01" || error?.code === "23505") {
-      return NextResponse.json({ error: "Room is no longer available for selected dates" }, { status: 409 });
+    const occupiedIds = new Set((conflicts || []).map((booking) => booking.room_id));
+    const availableCandidates = candidates.filter((candidate) =>
+      !occupiedIds.has(candidate.id) && guests <= candidate.capacity
+    );
+    if (!availableCandidates.length) {
+      return NextResponse.json({ error: "No rooms of this type are available for those dates" }, { status: 409 });
     }
-    if (error) throw error;
+
+    let booking;
+    let assignedRoom;
+    for (const candidate of availableCandidates) {
+      const roomTotal = Number(candidate.base_price) * nights;
+      const tax = Math.round((roomTotal + extrasTotal) * 0.18 * 100) / 100;
+      const totalAmount = Math.round((roomTotal + extrasTotal + tax) * 100) / 100;
+      const { data, error } = await supabaseAdmin
+        .from("bookings")
+        .insert({
+          booking_ref: bookingRef,
+          room_id: candidate.id,
+          user_id: auth?.user.id || null,
+          check_in: checkIn,
+          check_out: checkOut,
+          guests,
+          guest_name: guestName.trim(),
+          guest_email: guestEmail.trim().toLowerCase(),
+          guest_phone: guestPhone?.replace(/[\s()-]/g, "") || null,
+          sms_opt_in: smsOptIn,
+          sms_status: smsOptIn ? "pending" : "not_requested",
+          email_status: "pending",
+          terms_accepted_at: new Date().toISOString(),
+          special_requests: specialRequests?.trim() || null,
+          extras: selectedExtras.map((extra) => extra.id),
+          nights,
+          room_total: roomTotal,
+          extras_total: extrasTotal,
+          tax,
+          total_amount: totalAmount,
+          status: "pending",
+          payment_status: "pending",
+        })
+        .select("id, booking_ref, total_amount, payment_status, room_id")
+        .single();
+
+      if (!error) {
+        booking = data;
+        assignedRoom = candidate;
+        break;
+      }
+      if (error.code !== "23P01") throw error;
+    }
+
+    if (!booking) {
+      return NextResponse.json({ error: "No rooms of this type are available for those dates" }, { status: 409 });
+    }
 
     return NextResponse.json({
       booking,
       booking_ref: booking.booking_ref,
-      amount: totalAmount,
+      room_name: assignedRoom.name,
+      amount: booking.total_amount,
       currency: "inr",
     }, { status: 201 });
   } catch (error) {

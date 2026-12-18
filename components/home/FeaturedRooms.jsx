@@ -107,7 +107,7 @@ export default function FeaturedRooms() {
         {/* View All */}
         <FadeIn delay={400} className="text-center mt-12">
           <Link href="/rooms">
-            <Button variant="outline" size="lg">
+            <Button variant="outline" size="lg" className="px-4 text-base sm:px-10 sm:text-lg">
               View All Rooms & Suites
               <ArrowRight className="w-5 h-5 ml-2" />
             </Button>

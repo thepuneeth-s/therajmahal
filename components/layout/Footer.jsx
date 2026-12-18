@@ -11,10 +11,10 @@ export default function Footer() {
   return (
     <footer className="bg-midnight-950 text-marble-200 border-t border-gold-400/20">
       {/* Main Footer */}
-      <div className="royal-container py-16">
-        <div className="flex flex-col md:flex-row flex-wrap lg:flex-nowrap gap-y-10 gap-x-10 justify-between">
+      <div className="royal-container py-12 sm:py-16">
+        <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 sm:gap-x-10 md:gap-x-12 xl:grid-cols-5">
           {/* Brand */}
-          <div className="md:w-[48%] lg:w-auto lg:max-w-[240px] shrink-0">
+          <div className="min-w-0 sm:col-span-2 xl:col-span-1">
             <div className="flex items-center gap-3 mb-6">
               <button onClick={logoModal.open} className="rounded-full overflow-hidden cursor-pointer hover:scale-110 transition-transform" style={{width:46,height:46}}>
                 <Image src="/rajmahal-logo.png" alt="The Rajmahal Grand" width={46} height={46} className="w-full h-full object-cover" />
@@ -35,7 +35,7 @@ export default function Footer() {
           </div>
 
           {/* Quick Links */}
-          <div className="md:w-[48%] lg:w-auto">
+          <div className="min-w-0">
             <h4 className="font-heading text-gold-400 text-lg font-semibold mb-6 tracking-wider uppercase">
               Explore
             </h4>
@@ -44,7 +44,7 @@ export default function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-marble-400 hover:text-gold-400 font-body text-sm transition-colors"
+                    className="break-words text-marble-400 font-body text-sm transition-colors hover:text-gold-400"
                   >
                     {link.label}
                   </Link>
@@ -54,7 +54,7 @@ export default function Footer() {
           </div>
 
           {/* Bookings */}
-          <div className="md:w-[48%] lg:w-auto">
+          <div className="min-w-0">
             <h4 className="font-heading text-gold-400 text-lg font-semibold mb-6 tracking-wider uppercase">
               Royal Bookings
             </h4>
@@ -78,7 +78,7 @@ export default function Footer() {
           </div>
 
           {/* Royal Spaces */}
-          <div className="md:w-[48%] lg:w-auto">
+          <div className="min-w-0">
             <h4 className="font-heading text-gold-400 text-lg font-semibold mb-6 tracking-wider uppercase">
               Royal Spaces
             </h4>
@@ -91,33 +91,33 @@ export default function Footer() {
                 { name: "Amrit Kund", meaning: "Pool of Nectar", slug: "amrit-kund" },
                 { name: "Divan-e-Aam", meaning: "Hall of the People", slug: "divan-e-aam" },
               ].map((space) => (
-                <li key={space.name} className="text-sm">
+                <li key={space.name} className="break-words text-sm">
                   <Link href={`/spaces/${space.slug}`} className="text-marble-200 font-heading hover:text-gold-400 transition-colors">
                     {space.name}
                   </Link>
-                  <span className="text-marble-500 ml-2">— {space.meaning}</span>
+                  <span className="ml-2 text-marble-500">— {space.meaning}</span>
                 </li>
               ))}
             </ul>
           </div>
 
           {/* Contact */}
-          <div className="md:w-[48%] lg:w-auto lg:max-w-[280px] shrink-0">
+          <div className="min-w-0">
             <h4 className="font-heading text-gold-400 text-lg font-semibold mb-6 tracking-wider uppercase">
               Contact
             </h4>
             <div className="space-y-4">
               <div className="flex items-start gap-3">
                 <MapPin className="w-5 h-5 text-gold-400 flex-shrink-0 mt-0.5" />
-                <p className="text-marble-400 text-sm font-body">{HOTEL_ADDRESS}</p>
+                <p className="break-words text-marble-400 text-sm font-body">{HOTEL_ADDRESS}</p>
               </div>
               <div className="flex items-center gap-3">
                 <Phone className="w-5 h-5 text-gold-400 flex-shrink-0" />
-                <p className="text-marble-400 text-sm font-body">{HOTEL_PHONE}</p>
+                <a href={`tel:${HOTEL_PHONE.replace(/[^\d+]/g, "")}`} className="break-all text-marble-400 text-sm font-body hover:text-gold-400">{HOTEL_PHONE}</a>
               </div>
               <div className="flex items-center gap-3">
                 <Mail className="w-5 h-5 text-gold-400 flex-shrink-0" />
-                <p className="text-marble-400 text-sm font-body">{HOTEL_EMAIL}</p>
+                <a href={`mailto:${HOTEL_EMAIL}`} className="break-all text-marble-400 text-sm font-body hover:text-gold-400">{HOTEL_EMAIL}</a>
               </div>
               <div className="flex gap-3 pt-4 flex-wrap">
                 <a href="#" className="w-10 h-10 rounded-full bg-midnight-800 flex items-center justify-center hover:bg-gold-400 hover:text-midnight-950 transition-all">
@@ -143,15 +143,15 @@ export default function Footer() {
 
       {/* Bottom Bar */}
       <div className="border-t border-gold-400/10">
-        <div className="royal-container py-6 flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex flex-col items-center gap-1 order-first md:order-none">
+        <div className="royal-container grid grid-cols-1 items-center gap-4 py-6 text-center sm:grid-cols-2 lg:grid-cols-3 lg:text-left">
+          <p className="order-3 text-xs font-body text-marble-500 sm:col-span-2 lg:order-1 lg:col-span-1 lg:text-left">
+            © {new Date().getFullYear()} {HOTEL_NAME}. All rights reserved.
+          </p>
+          <div className="order-1 flex min-w-0 flex-col items-center gap-1 sm:col-span-2 lg:order-2 lg:col-span-1">
             <p className="font-display text-gold-400 text-sm tracking-wider">THE RAJMAHAL<span className="inline-block w-1.5"></span>GRAND</p>
             <p className="font-script text-gold-300/60 text-xs">✦ Your Royal Return Awaits ✦</p>
           </div>
-          <p className="text-marble-500 text-xs font-body order-2 md:order-first">
-            © {new Date().getFullYear()} {HOTEL_NAME}. All rights reserved.
-          </p>
-          <div className="flex gap-6 text-xs text-marble-500 order-3 md:order-last">
+          <div className="order-2 flex min-w-0 flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-marble-500 sm:col-span-2 lg:order-3 lg:col-span-1 lg:justify-end">
             <Link href="/privacy" className="hover:text-gold-400 transition-colors">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-gold-400 transition-colors">Terms of Service</Link>
             <Link href="/cancellation" className="hover:text-gold-400 transition-colors">Cancellation Policy</Link>

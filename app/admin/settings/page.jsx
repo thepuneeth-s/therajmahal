@@ -37,16 +37,16 @@ export default function AdminSettingsPage() {
         <p className="text-marble-500 text-sm font-body">Manage hotel settings and preferences</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-4 xl:gap-6">
         {/* Sidebar Tabs */}
         <div>
           <Card className="border-gold-200/50">
-            <CardContent className="p-2">
+            <CardContent className="flex gap-1 overflow-x-auto p-2 xl:flex-col xl:overflow-visible">
               {tabs.map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
                   onClick={() => setActiveTab(id)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-heading transition-all ${
+                  className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-3 text-xs font-heading transition-all sm:text-sm xl:w-full xl:px-4 ${
                     activeTab === id ? "bg-crimson-700 text-marble-50" : "text-midnight-700 hover:bg-marble-100"
                   }`}
                 >
@@ -59,7 +59,7 @@ export default function AdminSettingsPage() {
         </div>
 
         {/* Content */}
-        <div className="lg:col-span-3">
+        <div className="min-w-0 xl:col-span-3">
           {activeTab === "general" && (
             <Card className="border-gold-200/50">
               <CardHeader>

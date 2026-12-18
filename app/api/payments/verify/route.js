@@ -14,7 +14,7 @@ export async function GET(request) {
   try {
     const { data: booking, error } = await supabaseAdmin
       .from("bookings")
-      .select("booking_ref, payment_status, status")
+      .select("booking_ref, payment_status, status, rooms(name)")
       .eq("booking_ref", bookingRef)
       .maybeSingle();
     if (error) throw error;
@@ -22,6 +22,7 @@ export async function GET(request) {
 
     return NextResponse.json({
       bookingRef: booking.booking_ref,
+      roomName: booking.rooms?.name || "",
       paymentReceived: ["paid", "partially_refunded", "refunded"].includes(booking.payment_status),
       confirmed: ["paid", "partially_refunded"].includes(booking.payment_status) && booking.status === "confirmed",
     });

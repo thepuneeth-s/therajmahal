@@ -5,7 +5,7 @@ export default function MainLayout({ children }) {
   return (
     <>
       <Navbar />
-      <main>{children}</main>
+      <main className="overflow-x-clip">{children}</main>
       <Footer />
     </>
   );
