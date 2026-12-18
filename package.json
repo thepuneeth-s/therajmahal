@@ -6,6 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "sync:offers": "node scripts/sync-offers.mjs",
+    "sync:room-inventory": "node scripts/sync-room-inventory.mjs",
     "lint": "eslint ."
   },
   "dependencies": {

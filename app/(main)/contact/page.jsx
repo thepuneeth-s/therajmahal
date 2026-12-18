@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { OFFERS } from "@/lib/offers";
 import {
   MapPin,
   Phone,
@@ -48,6 +49,7 @@ const CONTACT_INFO = [
 
 const INQUIRY_TYPES = [
   "General Inquiry",
+  "Package & Offer Inquiry",
   "Room Reservations",
   "Events & Weddings",
   "Corporate Bookings",
@@ -65,10 +67,39 @@ export default function ContactPage() {
     message: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    const packageId = new URLSearchParams(window.location.search).get("package");
+    const offer = OFFERS.find((item) => item.id === packageId);
+    if (!offer) return;
+
+    setForm((current) => ({
+      ...current,
+      type: "Package & Offer Inquiry",
+      message: `I'm interested in the ${offer.title} package. Please share availability and booking details.`,
+    }));
+  }, []);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to send your message");
+      setSubmitted(true);
+    } catch (error) {
+      setSubmitError(error.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -184,8 +215,11 @@ export default function ContactPage() {
                       className="w-full bg-white border border-marble-300 rounded-lg px-4 py-3 text-midnight-900 font-body placeholder:text-marble-400 focus:border-gold-400 focus:outline-none focus:ring-1 focus:ring-gold-400 transition-all resize-none"
                     />
                   </div>
+                  {submitError && (
+                    <p className="text-sm text-red-700" role="alert">{submitError}</p>
+                  )}
                   <Button variant="gold" size="lg" className="w-full" type="submit">
-                    <Send className="w-4 h-4 mr-2" /> Send Message
+                    <Send className="w-4 h-4 mr-2" /> {submitting ? "Sending..." : "Send Message"}
                   </Button>
                 </form>
               )}

@@ -58,6 +58,8 @@ The admin screenshot uses illustrative sample metrics, not live guest or booking
 ### Admin
 
 - Admin overview, bookings, rooms, guests, revenue, reviews, and settings.
+- Room inventory tools to edit room rates and details, add individual or bulk physical rooms, upload photos, update operational status, and archive or restore rooms without deleting booking history.
+- Offer and package tools to add, edit, feature, archive, and restore guest-facing packages; expired offers are identified separately and remain hidden from guests.
 - Revenue analytics and occupancy tracking, plus room status overview.
 - Admin role is checked on protected routes and server APIs. An email OTP step protects admin sign-in.
 
@@ -90,7 +92,7 @@ The admin screenshot uses illustrative sample metrics, not live guest or booking
 | `/dashboard/bookings`, `/dashboard/bookings/[id]` | Guest bookings |
 | `/dashboard/profile`, `/dashboard/loyalty` | Guest profile and loyalty |
 | `/admin` | Admin overview (admin role required) |
-| `/admin/bookings`, `/admin/rooms`, `/admin/guests` | Admin operations |
+| `/admin/bookings`, `/admin/rooms`, `/admin/offers`, `/admin/guests` | Admin operations, including room inventory and offer management |
 | `/admin/revenue`, `/admin/reviews`, `/admin/settings` | Admin reporting and settings |
 
 ### API endpoints
@@ -105,6 +107,9 @@ The admin screenshot uses illustrative sample metrics, not live guest or booking
 | `/api/rooms` | Public `GET` room list with type, price, and date filters; `all=true` requires admin |
 | `/api/rooms/[id]` | Public room detail; management operations require admin |
 | `/api/rooms/[id]/availability` | `GET` availability for a date range |
+| `/api/offers` | Public `GET` active packages and offers |
+| `/api/admin/offers` and `/api/admin/offers/[slug]` | Admin-only offer/package management |
+| `/api/admin/rooms/upload` | Admin-only room photo uploads to Supabase Storage |
 | `/api/bookings` | `GET` booking list; `POST` create booking |
 | `/api/bookings/[id]` | `GET`, `PATCH`, and `DELETE` a booking |
 | `/api/payments/create-order` | `POST` create or resume a server-priced Razorpay order |
@@ -228,6 +233,30 @@ npm run build    # Create a production build
 npm run start    # Serve the production build
 ```
 
+### Room inventory sync
+
+The room inventory sync previews the configured physical-room counts by default. Run it with `--apply` only after confirming the inventory and Supabase project:
+
+```bash
+npm run sync:room-inventory
+npm run sync:room-inventory -- --apply
+```
+
+It uses `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (or their server-side aliases), preserves existing room IDs and statuses, and upserts uniquely-slugged room records. It does not delete rooms or bookings.
+
+### Offers and packages
+
+The Offers page reads non-archived, non-expired records from `/api/offers`; the shared package data in `lib/offers.js` is the source for database synchronization. Apply `supabase/migrations/006_offer_packages.sql` in the Supabase SQL Editor before the initial offer sync:
+
+```bash
+npm run sync:offers
+npm run sync:offers -- --apply
+```
+
+The sync preserves offer IDs, upserts by slug, and does not delete database records.
+
+Room managers use `supabase/migrations/007_room_inventory_management.sql` to enable archive/restore and the public room-photo bucket. Room deletion from the admin UI archives the record rather than deleting booking-linked inventory. Apply migration 007 before using the room archive/restore or photo-upload features.
+
 ## Authentication and provider behavior
 
 Supabase Auth remains the identity/password store in both modes. `NEXT_PUBLIC_AUTH_PROVIDER=supabase` uses Supabase sessions in the browser; `nextauth` issues NextAuth JWT sessions after validating credentials against Supabase Auth. Select one mode consistently across the deployment and configure `NEXTAUTH_SECRET`/`NEXTAUTH_URL` only for NextAuth. With the default Supabase provider, those two NextAuth variables are not required. This is not automatic failover: both modes still require the Supabase identity service and database.
@@ -240,7 +269,7 @@ API handlers that expose guest, admin, profile, booking, or moderation data enfo
 
 ## Production Checklist
 
-1. Configure and apply all Supabase migrations; verify Row Level Security is enabled and policies match the intended guest/admin access. Resolve overlapping existing bookings before migration 004.
+1. Configure and apply all Supabase migrations, including `006_offer_packages.sql`; verify Row Level Security is enabled and policies match the intended guest/admin access. Resolve overlapping existing bookings before migration 004.
 2. Select one authentication mode and configure the required Supabase and (if selected) NextAuth environment values. Verify that admin sign-in requires OTP.
 3. Configure Razorpay Test Mode keys and a signed webhook at `https://YOUR_DOMAIN/api/webhooks/razorpay`. Subscribe to `payment.captured`, `payment.failed`, and `refund.processed`; enable automatic payment capture in the Razorpay dashboard. Test successful, failed, and refunded payments before switching to Live Mode keys. Remove unused `STRIPE_*` variables from the deployment environment; the app no longer uses Stripe.
 4. Configure a verified Resend sender. For SMS, set all Twilio values and test only with explicit guest consent.
