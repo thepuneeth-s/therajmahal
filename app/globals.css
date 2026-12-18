@@ -46,6 +46,15 @@
     @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
   }
 
+  .demo-tabs-scrollbar {
+    scrollbar-color: #D4AF37 #FAF0E6;
+    scrollbar-width: thin;
+  }
+
+  .demo-tabs-scrollbar::-webkit-scrollbar {
+    height: 4px;
+  }
+
   .gold-text {
     @apply bg-clip-text text-transparent bg-gold-gradient;
   }

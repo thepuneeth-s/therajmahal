@@ -8,6 +8,7 @@
     "start": "next start",
     "sync:offers": "node scripts/sync-offers.mjs",
     "sync:room-inventory": "node scripts/sync-room-inventory.mjs",
+    "seed:demo": "node scripts/seed-demo-data.mjs",
     "lint": "eslint ."
   },
   "dependencies": {

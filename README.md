@@ -124,9 +124,16 @@ npm run build               # Create a production build
 npm run start               # Serve the production build
 npm run sync:room-inventory # Preview configured room inventory sync
 npm run sync:offers         # Preview configured offer sync
+npm run seed:demo            # Preview sample dashboard data (dry run)
 ```
 
 The inventory and offer sync scripts support `--apply` after reviewing the preview and confirming the selected Supabase project. They upsert records and do not delete bookings.
+
+### Demo dashboard data
+
+`npm run seed:demo` previews an idempotent sample dataset: 12 clearly labeled demo guest accounts, paid bookings spread across the latest five days, in-house and completed stays, pending/failed payments, loyalty history, reviews, sample offers, enquiries, and newsletter subscriptions. It never sends real email/SMS or processes payments. It uses reserved `example.com` guest addresses; set a unique `DEMO_GUEST_PASSWORD` to enable test logins.
+
+To apply, use a **non-production Supabase project** with the migrations and room inventory already set up. Set `DEMO_DATA_ALLOW_APPLY=true`, set `DEMO_DATA_PROJECT_REF` to that project's exact ref, and set `DEMO_GUEST_PASSWORD` in `.env.local`, then run `npm run seed:demo -- --apply`. The script refuses production app hosts and is insert/upsert-only; it does not delete records.
 
 ## 🔐 Before Deployment
 
