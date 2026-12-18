@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   User,
   Mail,
@@ -16,6 +17,7 @@ import {
   Lock,
   Globe,
   Calendar,
+  LogOut,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -25,7 +27,8 @@ import { Separator } from "@/components/ui/Separator";
 import useAuthStore from "@/stores/authStore";
 
 export default function ProfilePage() {
-  const { user, profile: authProfile, updateProfile } = useAuthStore();
+  const router = useRouter();
+  const { user, profile: authProfile, updateProfile, logout } = useAuthStore();
 
   const [profile, setProfile] = useState({
     firstName: "",
@@ -42,6 +45,8 @@ export default function ProfilePage() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   // Load profile from auth store
   useEffect(() => {
@@ -86,6 +91,18 @@ export default function ProfilePage() {
     }
   };
 
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      await logout();
+      router.replace("/login");
+    } catch (error) {
+      setLogoutError(error.message || "Unable to log out. Please try again.");
+      setLoggingOut(false);
+    }
+  };
+
   const tier = authProfile?.loyalty_tier || "Bronze";
 
   const tabs = [
@@ -97,10 +114,16 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl text-midnight-900">My Profile</h1>
-        <p className="text-marble-500 text-sm font-body">Manage your account settings and preferences</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-display text-2xl text-midnight-900">My Profile</h1>
+          <p className="text-marble-500 text-sm font-body">Manage your account settings and preferences</p>
+        </div>
+        <Button variant="outline" onClick={handleLogout} disabled={loggingOut}>
+          <LogOut className="mr-2 h-4 w-4" />{loggingOut ? "Signing out..." : "Log Out"}
+        </Button>
       </div>
+      {logoutError && <p role="alert" className="text-sm text-crimson-700">{logoutError}</p>}
 
       {/* Avatar & Name Header */}
       <Card className="border-gold-200/50">

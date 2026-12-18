@@ -34,8 +34,8 @@ export default function RegisterPage() {
       setError("Please fill in all required fields");
       return;
     }
-    if (form.password.length < 6) {
-      setError("Password must be at least 6 characters");
+    if (form.password.length < 8) {
+      setError("Password must be at least 8 characters");
       return;
     }
     if (form.password !== form.confirmPassword) {
@@ -60,7 +60,7 @@ export default function RegisterPage() {
       if (!res.ok) throw new Error(data.error || "Registration failed");
 
       // Auto-login after successful registration
-      const loginResult = await useAuthStore.getState().login(form.email, form.password);
+      const loginResult = await useAuthStore.getState().login(form.email.trim().toLowerCase(), form.password);
       if (loginResult.success) {
         router.push("/dashboard");
       } else {
@@ -158,7 +158,7 @@ export default function RegisterPage() {
                 type={showPassword ? "text" : "password"}
                 value={form.password}
                 onChange={(e) => update("password", e.target.value)}
-                placeholder="Min 6 characters"
+                placeholder="Min 8 characters"
                 className="w-full bg-white/5 border border-marble-400/20 rounded-lg pl-11 pr-12 py-3 text-marble-50 font-body placeholder:text-marble-600 focus:border-gold-400 focus:outline-none focus:ring-1 focus:ring-gold-400 transition-all"
               />
               <button

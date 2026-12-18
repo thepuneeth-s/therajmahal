@@ -37,17 +37,15 @@ export async function POST(request) {
 
     // Create profile record
     if (authData.user) {
-      const { error: profileError } = await supabase.from("profiles").insert({
+      const { error: profileError } = await supabase.from("profiles").upsert({
         id: authData.user.id,
-        full_name: name,
+        full_name: name.trim(),
         email: email.trim().toLowerCase(),
         phone: phone?.trim() || null,
-        role: "guest",
-        loyalty_tier: "Bronze",
-        loyalty_points: 0,
-      });
+      }, { onConflict: "id" });
 
       if (profileError) {
+        console.error("Unable to upsert registration profile:", profileError.message);
         const { error: deleteError } = await supabase.auth.admin.deleteUser(authData.user.id);
         if (deleteError) console.error("Unable to roll back unprovisioned account:", deleteError.message);
         throw new Error("Unable to create the account profile");

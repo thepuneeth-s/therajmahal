@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import useAuthStore from "@/stores/authStore";
+import { REWARDS } from "@/lib/loyalty-rewards";
 
 const TIER_COLORS = {
   Bronze: "text-amber-700 bg-amber-100",
@@ -51,6 +52,7 @@ export default function DashboardPage() {
   const displayName = profile?.full_name || user?.email?.split("@")[0] || "Guest";
   const tier = profile?.loyalty_tier || "Bronze";
   const points = profile?.loyalty_points || 0;
+  const availableRewards = REWARDS.filter((reward) => reward.available && points >= reward.points).length;
   const totalStays = profile?.total_stays || 0;
   const memberSince = profile?.created_at
     ? new Date(profile.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" })
@@ -129,17 +131,19 @@ export default function DashboardPage() {
             </div>
           </CardContent>
         </Card>
-        <Card className="border-gold-200/50">
-          <CardContent className="p-5 flex items-center gap-4">
-            <div className="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center">
-              <Gift className="w-6 h-6 text-purple-700" />
-            </div>
-            <div>
-              <p className="text-xs text-marble-500 font-body">Rewards Available</p>
-              <p className="text-2xl font-display text-midnight-900">3</p>
-            </div>
-          </CardContent>
-        </Card>
+        <Link href="/dashboard/loyalty" aria-label="View available rewards">
+          <Card className="h-full border-gold-200/50 transition-shadow hover:shadow-md">
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center">
+                <Gift className="w-6 h-6 text-purple-700" />
+              </div>
+              <div>
+                <p className="text-xs text-marble-500 font-body">Rewards Available</p>
+                <p className="text-2xl font-display text-midnight-900">{availableRewards}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
 
       {/* Two Column */}
@@ -193,7 +197,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="flex items-center justify-between">
                       <p className="text-lg font-display text-crimson-700">₹{(booking.total_amount || 0).toLocaleString()}</p>
-                      <Link href={`/dashboard/bookings`}>
+                      <Link href={`/dashboard/bookings/${booking.id}`}>
                         <Button variant="outline" size="sm">
                           View Details <ArrowRight className="w-4 h-4 ml-1" />
                         </Button>

@@ -56,6 +56,47 @@ const roomImages = {
   "diwan-e-khas": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=400&q=80",
 };
 
+const PHONE_COUNTRY_CODES = [
+  { value: "+91", label: "India (+91)" },
+  { value: "+1", label: "US / Canada (+1)" },
+  { value: "+44", label: "UK (+44)" },
+  { value: "+971", label: "UAE (+971)" },
+  { value: "+61", label: "Australia (+61)" },
+  { value: "+65", label: "Singapore (+65)" },
+  { value: "+49", label: "Germany (+49)" },
+  { value: "+33", label: "France (+33)" },
+  { value: "+81", label: "Japan (+81)" },
+];
+
+function splitPhoneNumber(phone) {
+  const rawPhone = String(phone || "").trim();
+  if (!rawPhone.startsWith("+")) {
+    return { callingCode: "+91", nationalNumber: rawPhone.replace(/\D/g, "") };
+  }
+
+  const digits = rawPhone.replace(/\D/g, "");
+  const matchingCountry = [...PHONE_COUNTRY_CODES]
+    .sort((left, right) => right.value.length - left.value.length)
+    .find((country) => digits.startsWith(country.value.slice(1)));
+
+  return matchingCountry
+    ? { callingCode: matchingCountry.value, nationalNumber: digits.slice(matchingCountry.value.length - 1) }
+    : { callingCode: "+91", nationalNumber: rawPhone };
+}
+
+function normalizePhoneNumber(phone, callingCode) {
+  const rawPhone = String(phone || "").trim();
+  if (!rawPhone) return "";
+  if (rawPhone.startsWith("+")) return `+${rawPhone.replace(/\D/g, "")}`;
+
+  const digits = rawPhone.replace(/\D/g, "").replace(/^0+/, "");
+  if (!digits) return "";
+
+  const dialDigits = callingCode.slice(1);
+  if (digits.startsWith(dialDigits) && digits.length > 10) return `+${digits}`;
+  return `${callingCode}${digits}`;
+}
+
 function BookingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -78,6 +119,7 @@ function BookingContent() {
     name: "",
     email: "",
     phone: "",
+    phoneCountryCode: "+91",
     smsOptIn: false,
     nationality: "",
     arrivalTime: "",
@@ -106,11 +148,13 @@ function BookingContent() {
   // Pre-fill guest details from auth profile
   useEffect(() => {
     if (profile) {
+      const savedPhone = splitPhoneNumber(profile.phone);
       setBooking(prev => ({
         ...prev,
         name: prev.name || profile.full_name || "",
         email: prev.email || profile.email || user?.email || "",
-        phone: prev.phone || profile.phone || "",
+        phone: prev.phone || savedPhone.nationalNumber,
+        phoneCountryCode: prev.phone ? prev.phoneCountryCode : savedPhone.callingCode,
         nationality: prev.nationality || profile.nationality || "",
       }));
     }
@@ -162,7 +206,10 @@ function BookingContent() {
 
   /* Validation */
   const step1Valid = booking.roomId && booking.checkIn && booking.checkOut && nights > 0;
-  const step2Valid = booking.name.trim() && booking.email.trim() && booking.phone.trim();
+  const internationalPhone = normalizePhoneNumber(booking.phone, booking.phoneCountryCode);
+  const isInternationalPhoneValid = /^\+[1-9]\d{7,14}$/.test(internationalPhone);
+  const step2Valid = booking.name.trim() && booking.email.trim() && booking.phone.trim()
+    && (!booking.smsOptIn || isInternationalPhoneValid);
   const todayStr = new Date().toISOString().split("T")[0];
 
   return (
@@ -421,11 +468,30 @@ function BookingContent() {
                       <label className="text-sm font-heading text-midnight-500 tracking-wider uppercase block mb-2">
                         Phone Number <span className="text-crimson-500">*</span>
                       </label>
-                      <input type="tel" value={booking.phone}
-                        onChange={(e) => updateBooking("phone", e.target.value)}
-                        placeholder="+91 98765 43210"
-                        className="w-full border border-marble-300 rounded-xl px-4 py-3 font-body focus:ring-2 focus:ring-gold-400 focus:border-gold-400 focus:outline-none transition-all"
-                      />
+                      <div className="flex gap-2">
+                        <select
+                          aria-label="Country calling code"
+                          value={booking.phoneCountryCode}
+                          onChange={(e) => updateBooking("phoneCountryCode", e.target.value)}
+                          className="w-36 shrink-0 border border-marble-300 rounded-xl px-3 py-3 font-body text-midnight-800 focus:ring-2 focus:ring-gold-400 focus:border-gold-400 focus:outline-none bg-white"
+                        >
+                          {PHONE_COUNTRY_CODES.map((country) => (
+                            <option key={country.value} value={country.value}>{country.label}</option>
+                          ))}
+                        </select>
+                        <input
+                          type="tel"
+                          inputMode="tel"
+                          autoComplete="tel-national"
+                          value={booking.phone}
+                          onChange={(e) => updateBooking("phone", e.target.value)}
+                          placeholder="98765 43210"
+                          className="min-w-0 flex-1 border border-marble-300 rounded-xl px-4 py-3 font-body focus:ring-2 focus:ring-gold-400 focus:border-gold-400 focus:outline-none transition-all"
+                        />
+                      </div>
+                      <p className="mt-1 text-xs text-midnight-400 font-body">
+                        Choose your country code. Your number will be sent in international format.
+                      </p>
                     </div>
                   </div>
                   <label className="flex items-start gap-3 text-sm text-midnight-500 font-body">
@@ -437,6 +503,11 @@ function BookingContent() {
                     />
                     <span>I agree to receive transactional booking updates by SMS. Message and data rates may apply.</span>
                   </label>
+                  {booking.smsOptIn && !isInternationalPhoneValid && (
+                    <p role="alert" className="-mt-3 text-sm text-crimson-600 font-body">
+                      Enter a valid mobile number with the selected country code to receive SMS updates.
+                    </p>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
@@ -715,7 +786,7 @@ function BookingContent() {
                               guests: booking.adults + booking.children,
                               guest_name: booking.name,
                               guest_email: booking.email,
-                              guest_phone: booking.phone,
+                              guest_phone: normalizePhoneNumber(booking.phone, booking.phoneCountryCode),
                               sms_opt_in: booking.smsOptIn,
                               special_requests: booking.specialRequests,
                               extras: booking.extras,

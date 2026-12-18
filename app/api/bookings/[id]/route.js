@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 async function loadBooking(id) {
   const { data, error } = await supabaseAdmin
     .from("bookings")
-    .select("*, rooms(name, type, images, base_price, amenities)")
+    .select("*, rooms(name, type, images, thumbnail, base_price, amenities)")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;

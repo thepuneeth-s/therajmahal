@@ -162,6 +162,11 @@ export default function BookingsPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
+                    <Link href={`/dashboard/bookings/${booking.id}`}>
+                      <Button variant="outline" size="sm">
+                        View Details <ArrowRight className="w-4 h-4 ml-1" />
+                      </Button>
+                    </Link>
                     {booking.status === "confirmed" && (
                       <Button variant="outline" size="sm" onClick={async () => {
                         if (!confirm("Cancel this booking?")) return;

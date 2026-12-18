@@ -15,7 +15,16 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/Modal";
 import useAuthStore from "@/stores/authStore";
+import { REWARDS } from "@/lib/loyalty-rewards";
 
 const TIERS = [
   {
@@ -52,20 +61,15 @@ const TIERS = [
   },
 ];
 
-const REWARDS = [
-  { id: 1, name: "Complimentary Breakfast for 2", points: 500, available: true, icon: "🍳" },
-  { id: 2, name: "60-min Spa Treatment", points: 1000, available: true, icon: "💆" },
-  { id: 3, name: "Room Upgrade Voucher", points: 1500, available: true, icon: "🏰" },
-  { id: 4, name: "Airport Transfer (Return)", points: 2000, available: true, icon: "🚗" },
-  { id: 5, name: "Sunday Royal Brunch for 2", points: 800, available: true, icon: "🥂" },
-  { id: 6, name: "Free Night Stay (Heritage Room)", points: 5000, available: false, icon: "🌙" },
-];
-
 export default function LoyaltyPage() {
   const { user, profile } = useAuthStore();
   const [activeTab, setActiveTab] = useState("rewards");
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedReward, setSelectedReward] = useState(null);
+  const [redeeming, setRedeeming] = useState(false);
+  const [redemptionError, setRedemptionError] = useState("");
+  const [redemptionSuccess, setRedemptionSuccess] = useState("");
 
   const CURRENT_POINTS = profile?.loyalty_points || 0;
   const CURRENT_TIER = profile?.loyalty_tier || "Bronze";
@@ -79,19 +83,39 @@ export default function LoyaltyPage() {
     async function loadHistory() {
       if (!user) { setLoading(false); return; }
       try {
-        const res = await fetch(`/api/bookings?userId=${user.id}`);
-        const data = await res.json();
-        const bookings = Array.isArray(data) ? data : data.bookings || [];
-        // Derive history from bookings
+        const [bookingResponse, loyaltyResponse] = await Promise.all([
+          fetch("/api/bookings?limit=100"),
+          fetch("/api/loyalty?limit=100"),
+        ]);
+        if (!bookingResponse.ok || !loyaltyResponse.ok) throw new Error("Unable to load points history");
+        const [bookingData, loyaltyData] = await Promise.all([
+          bookingResponse.json(),
+          loyaltyResponse.json(),
+        ]);
+        const bookings = bookingData.bookings || [];
+        const transactions = loyaltyData.transactions || [];
+        const linkedBookingIds = new Set(transactions.map((entry) => entry.booking_id).filter(Boolean));
+        const ledgerEntries = transactions.map((entry) => ({
+          id: entry.id,
+          date: new Date(entry.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+          sortDate: entry.created_at,
+          desc: entry.description || "Loyalty points activity",
+          points: entry.points,
+          type: entry.type,
+        }));
         const derived = bookings
-          .filter(b => b.loyalty_points_earned > 0 || b.status === "checked-out" || b.status === "confirmed")
-          .map(b => ({
-            date: new Date(b.created_at).toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
-            desc: `${b.rooms?.name || "Room"} — ${b.nights || 1} night${(b.nights || 1) > 1 ? "s" : ""}`,
-            points: b.loyalty_points_earned || 0,
+          .filter((booking) => booking.loyalty_points_earned > 0 && !linkedBookingIds.has(booking.id))
+          .map((booking) => ({
+            id: `booking-${booking.id}`,
+            date: new Date(booking.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+            sortDate: booking.created_at,
+            desc: `${booking.rooms?.name || "Room"} - ${booking.nights || 1} night${(booking.nights || 1) > 1 ? "s" : ""}`,
+            points: booking.loyalty_points_earned,
             type: "earned",
           }));
-        setHistory(derived);
+        setHistory([...ledgerEntries, ...derived]
+          .sort((left, right) => new Date(right.sortDate) - new Date(left.sortDate))
+          .map(({ sortDate, ...entry }) => entry));
       } catch (err) {
         console.error(err);
       } finally {
@@ -100,6 +124,38 @@ export default function LoyaltyPage() {
     }
     loadHistory();
   }, [user]);
+
+  const handleRedeem = async () => {
+    if (!selectedReward || redeeming) return;
+    setRedeeming(true);
+    setRedemptionError("");
+    try {
+      const response = await fetch("/api/loyalty", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rewardId: selectedReward.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to redeem this reward");
+
+      useAuthStore.setState((state) => ({
+        profile: state.profile ? { ...state.profile, ...data.profile } : data.profile,
+      }));
+      const redeemedAt = new Date();
+      setHistory((current) => [{
+        id: `redemption-${redeemedAt.getTime()}`,
+        date: redeemedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+        desc: `Redeemed: ${data.reward.name}`,
+        points: -data.reward.points,
+        type: "redeemed",
+      }, ...current]);
+      setRedemptionSuccess(`${data.reward.name} has been redeemed.`);
+    } catch (error) {
+      setRedemptionError(error.message || "Unable to redeem this reward");
+    } finally {
+      setRedeeming(false);
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -210,6 +266,11 @@ export default function LoyaltyPage() {
                       size="sm"
                       className="w-full"
                       disabled={!canRedeem}
+                      onClick={() => {
+                        setSelectedReward(reward);
+                        setRedemptionError("");
+                        setRedemptionSuccess("");
+                      }}
                     >
                       {!reward.available ? (
                         <><Lock className="w-4 h-4 mr-1" /> Not Available</>
@@ -270,6 +331,55 @@ export default function LoyaltyPage() {
           </Card>
         )}
       </div>
+
+      <Dialog
+        open={Boolean(selectedReward)}
+        onOpenChange={(open) => {
+          if (!open && !redeeming) {
+            setSelectedReward(null);
+            setRedemptionError("");
+            setRedemptionSuccess("");
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{redemptionSuccess ? "Reward redeemed" : "Confirm redemption"}</DialogTitle>
+            <DialogDescription>
+              {redemptionSuccess || (selectedReward
+                ? `${selectedReward.name} will use ${selectedReward.points.toLocaleString("en-IN")} points.`
+                : "Choose a reward to redeem.")}
+            </DialogDescription>
+          </DialogHeader>
+          {redemptionError && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {redemptionError}
+            </p>
+          )}
+          <DialogFooter>
+            {redemptionSuccess ? (
+              <Button
+                variant="gold"
+                onClick={() => {
+                  setSelectedReward(null);
+                  setRedemptionSuccess("");
+                }}
+              >
+                Done
+              </Button>
+            ) : (
+              <>
+                <Button variant="outline" disabled={redeeming} onClick={() => setSelectedReward(null)}>
+                  Cancel
+                </Button>
+                <Button variant="gold" disabled={redeeming || !selectedReward} onClick={handleRedeem}>
+                  {redeeming ? "Redeeming..." : "Confirm redemption"}
+                </Button>
+              </>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -232,8 +232,10 @@ const useAuthStore = create((set, get) => ({
         options: { redirectTo: `${window.location.origin}/dashboard` },
       });
       if (error) throw error;
+      return { success: true };
     } catch (error) {
       set({ error: error.message });
+      return { success: false, error: error.message };
     }
   },
 
