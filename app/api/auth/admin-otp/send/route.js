@@ -1,13 +1,15 @@
+import { createHmac, randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { resend } from "@/lib/resend";
 
 // Admin email — only this email can trigger admin OTP
-const ADMIN_EMAIL = "thekingsmanprithish@gmail.com";
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 
-// Generate a 6-digit OTP
-function generateOTP() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+function hashOTP(code) {
+  const secret = process.env.ADMIN_OTP_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) throw new Error("ADMIN_OTP_SECRET or SUPABASE_SERVICE_ROLE_KEY is required");
+  return createHmac("sha256", secret).update(code).digest("hex");
 }
 
 // POST /api/auth/admin-otp/send — Send OTP to admin email after password verification
@@ -20,6 +22,9 @@ export async function POST(request) {
         { error: "Email and password are required" },
         { status: 400 }
       );
+    }
+    if (!ADMIN_EMAIL) {
+      return NextResponse.json({ error: "Admin login is not configured" }, { status: 503 });
     }
 
     // Only allow the admin email
@@ -57,7 +62,7 @@ export async function POST(request) {
       // Sign out the session we just created
       await authClient.auth.signOut().catch(() => {});
       return NextResponse.json(
-        { error: "This account does not have admin privileges", debug: { userId: authData.user.id, profile, profileError: profileError?.message } },
+        { error: "This account does not have admin privileges" },
         { status: 403 }
       );
     }
@@ -70,12 +75,12 @@ export async function POST(request) {
       .eq("verified", false);
 
     // Step 4: Generate new OTP (expires in 5 minutes)
-    const otpCode = generateOTP();
+    const otpCode = String(randomInt(100000, 1000000));
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
 
     const { error: otpError } = await supabaseAdmin.from("admin_otp").insert({
       email: email.toLowerCase(),
-      otp_code: otpCode,
+      otp_code: hashOTP(otpCode),
       expires_at: expiresAt,
       verified: false,
       attempts: 0,
@@ -94,7 +99,7 @@ export async function POST(request) {
     const logoUrl = `${appUrl}/rajmahal-logo.png`;
 
     try {
-      await resend.emails.send({
+      const emailResult = await resend.emails.send({
         from: "The Rajmahal Grand <onboarding@resend.dev>",
         to: email,
         subject: "🔐 Admin Login OTP — The Rajmahal Grand",
@@ -242,10 +247,11 @@ export async function POST(request) {
 </html>
         `,
       });
+      if (emailResult.error) throw new Error(emailResult.error.message);
     } catch (emailError) {
       console.error("Email send error:", emailError);
-      // Even if email fails, we'll return success so the OTP can be used in dev
-      // In production, you'd want to handle this differently
+      await supabaseAdmin.from("admin_otp").update({ verified: true }).eq("email", email.toLowerCase()).eq("verified", false);
+      return NextResponse.json({ error: "Unable to deliver the verification email" }, { status: 503 });
     }
 
     return NextResponse.json({

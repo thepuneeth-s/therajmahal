@@ -6,21 +6,23 @@ export async function POST(request) {
   try {
     const { email, password, name, phone } = await request.json();
 
-    if (!email || !password || !name) {
+    if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254
+      || typeof password !== "string" || typeof name !== "string" || !name.trim()
+      || name.trim().length > 120 || (phone != null && (typeof phone !== "string" || phone.length > 40))) {
       return NextResponse.json({ error: "Email, password, and name are required" }, { status: 400 });
     }
 
-    if (password.length < 6) {
-      return NextResponse.json({ error: "Password must be at least 6 characters" }, { status: 400 });
+    if (password.length < 8 || password.length > 128) {
+      return NextResponse.json({ error: "Password must be between 8 and 128 characters" }, { status: 400 });
     }
 
     // Use admin API to create user (auto-confirms email)
     const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-      email,
+      email: email.trim().toLowerCase(),
       password,
       email_confirm: true,
       user_metadata: {
-        full_name: name,
+        full_name: name.trim(),
         phone: phone || null,
       },
     });
@@ -38,15 +40,17 @@ export async function POST(request) {
       const { error: profileError } = await supabase.from("profiles").insert({
         id: authData.user.id,
         full_name: name,
-        email,
-        phone: phone || null,
+        email: email.trim().toLowerCase(),
+        phone: phone?.trim() || null,
         role: "guest",
         loyalty_tier: "Bronze",
         loyalty_points: 0,
       });
 
       if (profileError) {
-        console.error("Profile creation error:", profileError.message);
+        const { error: deleteError } = await supabase.auth.admin.deleteUser(authData.user.id);
+        if (deleteError) console.error("Unable to roll back unprovisioned account:", deleteError.message);
+        throw new Error("Unable to create the account profile");
       }
     }
 
@@ -56,6 +60,6 @@ export async function POST(request) {
     }, { status: 201 });
   } catch (error) {
     console.error("Registration error:", error.message);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Unable to register" }, { status: 500 });
   }
 }

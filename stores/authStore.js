@@ -1,5 +1,22 @@
 import { create } from "zustand";
 import { supabaseBrowser as supabase } from "@/lib/supabase-browser";
+import { getSession, signIn, signOut } from "next-auth/react";
+
+const authProvider = process.env.NEXT_PUBLIC_AUTH_PROVIDER || "supabase";
+
+async function loadProfile(userId) {
+  const response = await fetch(`/api/profile?userId=${encodeURIComponent(userId)}`);
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Failed to load profile");
+  return result;
+}
+
+async function loadNextAuthUser() {
+  const session = await getSession();
+  if (!session?.user?.id) return null;
+  const profile = await loadProfile(session.user.id);
+  return { session, user: session.user, profile };
+}
 
 const useAuthStore = create((set, get) => ({
   user: null,
@@ -11,6 +28,14 @@ const useAuthStore = create((set, get) => ({
   // Initialize auth state
   initialize: async () => {
     try {
+      if (authProvider === "nextauth") {
+        const auth = await loadNextAuthUser();
+        set(auth
+          ? { ...auth, loading: false }
+          : { user: null, profile: null, session: null, loading: false });
+        return;
+      }
+
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
         const { data: profile } = await supabase
@@ -30,6 +55,8 @@ const useAuthStore = create((set, get) => ({
 
   // Listen to auth changes
   listenToAuthChanges: () => {
+    if (authProvider === "nextauth") return { unsubscribe() {} };
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (event === "SIGNED_IN" && session) {
@@ -52,6 +79,20 @@ const useAuthStore = create((set, get) => ({
   login: async (email, password) => {
     set({ loading: true, error: null });
     try {
+      if (authProvider === "nextauth") {
+        const result = await signIn("credentials", { email, password, redirect: false });
+        if (!result || result.error) throw new Error("Invalid email or password");
+        const auth = await loadNextAuthUser();
+        if (!auth) throw new Error("Unable to establish an authenticated session");
+        if (auth.profile?.role === "admin") {
+          await signOut({ redirect: false });
+          set({ user: null, session: null, profile: null, loading: false });
+          return { success: true, requiresOTP: true, email };
+        }
+        set({ ...auth, loading: false });
+        return { success: true };
+      }
+
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
 
@@ -113,6 +154,18 @@ const useAuthStore = create((set, get) => ({
       if (!res.ok) throw new Error(data.error || "OTP verification failed");
       console.log("[Admin OTP] Step 2: OTP verified! Creating browser session...");
 
+      if (authProvider === "nextauth") {
+        const authResult = await signIn("credentials", { email, password, redirect: false });
+        if (!authResult || authResult.error) throw new Error("Session creation failed. Please try again.");
+        const auth = await loadNextAuthUser();
+        if (!auth || auth.profile?.role !== "admin") {
+          await signOut({ redirect: false });
+          throw new Error("This account does not have admin privileges");
+        }
+        set({ ...auth, loading: false });
+        return { success: true, user: auth.user, profile: auth.profile };
+      }
+
       // OTP verified — now create a real Supabase session in the browser
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
         email,
@@ -168,6 +221,11 @@ const useAuthStore = create((set, get) => ({
 
   // Login with Google
   loginWithGoogle: async () => {
+    if (authProvider === "nextauth") {
+      const error = "Google sign-in is not configured for the selected NextAuth provider";
+      set({ error });
+      return { success: false, error };
+    }
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -181,6 +239,12 @@ const useAuthStore = create((set, get) => ({
 
   // Logout
   logout: async () => {
+    await fetch("/api/auth/admin-otp/session", { method: "DELETE" });
+    if (authProvider === "nextauth") {
+      await signOut({ redirect: false });
+      set({ user: null, session: null, profile: null });
+      return;
+    }
     await supabase.auth.signOut();
     set({ user: null, session: null, profile: null });
   },
@@ -191,6 +255,18 @@ const useAuthStore = create((set, get) => ({
     if (!user) return { success: false, error: "Not authenticated" };
 
     try {
+      if (authProvider === "nextauth") {
+        const response = await fetch("/api/profile", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updates),
+        });
+        const profile = await response.json();
+        if (!response.ok) throw new Error(profile.error || "Failed to update profile");
+        set({ profile });
+        return { success: true };
+      }
+
       const { data, error } = await supabase
         .from("profiles")
         .update(updates)

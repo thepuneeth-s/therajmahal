@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import {
   Wifi,
   UtensilsCrossed,
@@ -999,7 +1000,7 @@ export default function AmenitiesPage() {
           </p>
 
           {/* Animated Book Now Button */}
-          <a
+          <Link
             href="/rooms"
             className="
               group relative inline-flex items-center justify-center gap-2
@@ -1030,7 +1031,7 @@ export default function AmenitiesPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>
             </span>
-          </a>
+          </Link>
 
           {/* Trust indicators */}
           <div className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-marble-400/60 text-xs font-body">

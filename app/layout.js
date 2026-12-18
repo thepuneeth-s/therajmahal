@@ -1,4 +1,5 @@
 import "./globals.css";
+import Providers from "@/components/auth/Providers";
 
 export const metadata = {
   title: "The Rajmahal Grand Hotels — Where Every Guest Is Maharaja",
@@ -29,7 +30,9 @@ export default function RootLayout({ children }) {
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
         <link rel="manifest" href="/site.webmanifest" />
       </head>
-      <body className="min-h-screen">{children}</body>
+      <body className="min-h-screen">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

@@ -6,7 +6,11 @@ export async function POST(request) {
   try {
     const { name, email, phone, type, message } = await request.json();
 
-    if (!name || !email || !message) {
+    if (typeof name !== "string" || !name.trim() || name.length > 120
+      || typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254
+      || typeof message !== "string" || !message.trim() || message.length > 5000
+      || (phone != null && (typeof phone !== "string" || phone.length > 40))
+      || (type != null && (typeof type !== "string" || type.length > 80))) {
       return NextResponse.json({ error: "Name, email, and message are required" }, { status: 400 });
     }
 
@@ -14,11 +18,11 @@ export async function POST(request) {
     const { data, error } = await supabase
       .from("contact_messages")
       .insert({
-        name,
-        email,
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
         phone: phone || null,
         inquiry_type: type || "General Inquiry",
-        message,
+        message: message.trim(),
         status: "new",
       })
       .select()
@@ -28,6 +32,7 @@ export async function POST(request) {
 
     return NextResponse.json({ success: true, message: "Message sent successfully" }, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("Contact message submission failed:", error.message);
+    return NextResponse.json({ error: "Unable to submit your message" }, { status: 500 });
   }
 }

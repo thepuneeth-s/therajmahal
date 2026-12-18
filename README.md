@@ -1,50 +1,74 @@
-# The Rajmahal Grand Hotels
+<h1 align="center">The Rajmahal Grand Hotels</h1>
 
-A luxury hotel discovery and reservation web application built around a royal Indian heritage theme. The project includes guest-facing hotel pages, account and booking experiences, an administration area, and server-side API routes backed by Supabase.
+<div align="center">
 
-## Project At A Glance
+**A luxury hotel guest booking experience, guest dashboard with loyalty rewards, admin area for bookings, rooms, guests and revenue.**
 
-- **Framework:** Next.js 14.2 App Router, React 18, JavaScript/JSX
-- **Styling:** Tailwind CSS 3, PostCSS, project-specific global styles
-- **Database and authentication:** Supabase (`@supabase/supabase-js` and Next.js auth helpers)
-- **Payments:** Stripe server SDK and Stripe.js; payment intent and webhook API routes are present
-- **Email:** Resend integration and React Email components/templates
-- **UI and state:** Radix UI primitives, Lucide icons, Zustand stores, Embla carousel
-- **Charts and validation:** Recharts and Zod are dependencies
-- **Image processing:** Sharp is available for scripts/build tooling
+[![Next.js](https://img.shields.io/badge/Next.js-16.5.1-black?logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-149eca?logo=react)](https://react.dev/)
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-f7df1e?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%20%7C%20RLS-3ecf8e?logo=supabase&logoColor=white)](https://supabase.com/)
+[![Stripe](https://img.shields.io/badge/Payments-Stripe-635bff?logo=stripe&logoColor=white)](https://stripe.com/)
 
-## Implemented Areas
+[Live demo](https://therajmahalgrand.com) · [Report a bug](https://github.com/thepuneeth-s/therajmahal/issues/new) · [Get started](#run-locally)
+
+</div>
+
+> The live-demo URL is the project's intended public host, but it did not resolve during verification. Configure its DNS and deployment before relying on the link.
+
+## Screenshots
+
+| Guest website | Admin dashboard |
+| --- | --- |
+| ![The Rajmahal Grand home page](docs/screenshots/home.png) | ![The Rajmahal Grand admin dashboard](docs/screenshots/admin.png) |
+
+The admin screenshot uses illustrative sample metrics, not live guest or booking data.
+
+## Tech Stack
+
+| Area | Technology |
+| --- | --- |
+| Web framework | Next.js 16.5.1 App Router |
+| UI | React 19, JavaScript/JSX |
+| Styling | Tailwind CSS 3, PostCSS |
+| Database | Supabase PostgreSQL with Row Level Security |
+| Identity and sessions | Supabase Auth; optional NextAuth-issued sessions |
+| Payments | Stripe Checkout and signed webhooks |
+| Email | Resend and React Email |
+| SMS | Optional Twilio booking notifications |
+| UI primitives and state | Radix UI, Lucide, Zustand, Embla |
+| Charts and validation | Recharts, Zod |
+| Image processing | Sharp |
+
+## Features
 
 ### Guest website
 
 - Homepage with hotel introduction, featured rooms, amenities, reviews, offers, and location sections.
-- Room listing and room detail pages, including room information, photos, amenities, and filtering controls.
-- Four-step booking experience for room/dates, guest details, add-ons, and review/confirmation.
-- Event and family pages with dedicated booking pages.
-- Hotel information pages for amenities, offers, gallery, couples, contact, cancellation policy, privacy, and terms.
-- Individual venue pages for Darbaar, Sukoon Mahal, Akaash Terrace, Shakti Center, Amrit Kund, and Divan-e-Aam.
-- Login, registration, and forgot-password screens.
+- Room listing and detail pages with room information, photos, amenities, and filters.
+- Four-step booking experience for room/dates, guest details, add-ons, and confirmation.
+- Event, family, and couples pages and dedicated booking pages where available.
+- Hotel information pages for amenities, offers, gallery, venues, contact, cancellation policy, privacy, and terms.
 
-### Guest account
+### Guest dashboard
 
-- Dashboard home, booking list and booking detail, profile, and loyalty pages.
-- Middleware redirects unauthenticated visitors away from `/dashboard` to `/login`.
+- Booking list and details, profile management, and loyalty rewards.
+- Protected dashboard routes redirect unauthenticated visitors to sign-in.
 
-### Administration
+### Admin
 
-- Admin overview, bookings, rooms, guests, revenue, reviews, and settings screens.
-- Middleware checks the authenticated user's `profiles.role` before allowing `/admin` routes. Non-admin users are redirected to `/dashboard`.
-- Admin OTP send/verify endpoints are included.
+- Admin overview, bookings, rooms, guests, revenue, reviews, and settings.
+- Revenue analytics and occupancy tracking, plus room status overview.
+- Admin role is checked on protected routes and server APIs. An email OTP step protects admin sign-in.
 
-### Server-backed functionality
+### Payments and email
 
-- Supabase-backed room listing and room detail/availability endpoints.
-- Booking creation, lookup, update, and cancellation endpoints.
-- Registration/login endpoints and profile management endpoint.
-- Admin guest, statistics, and revenue endpoints.
-- Review submission and listing; contact form submissions are saved to Supabase.
-- Stripe payment-intent creation and webhook handling for successful, failed, and refunded payments.
-- Resend email endpoint and email templates for welcome, booking confirmation/cancellation, check-in reminder, and review request.
+- Server-priced booking creation validates dates and reserves stays as pending; a database constraint prevents overlapping active stays.
+- Stripe Checkout handles card entry. Signed webhooks confirm paid bookings, expire unpaid sessions, and process full or partial refunds.
+- Optional Twilio booking SMS is sent only with guest opt-in.
+- React Email templates available in `emails/`: [welcome](emails/WelcomeEmail.jsx), [booking confirmation](emails/BookingConfirmation.jsx), [cancellation](emails/BookingCancellation.jsx), [check-in reminder](emails/CheckInReminder.jsx), and [review request](emails/ReviewRequest.jsx). The current automatic post-payment email flow sends the booking confirmation template; the other templates are available to wire into the appropriate lifecycle events.
+
+Stripe failure events such as `payment_intent.payment_failed` are not currently processed by the webhook. `/api/auth/login` is not a route in this project: sign-in uses Supabase Auth directly or the NextAuth handler, depending on deployment configuration.
 
 ## Routes
 
@@ -54,7 +78,7 @@ A luxury hotel discovery and reservation web application built around a royal In
 | --- | --- |
 | `/` | Hotel homepage |
 | `/rooms` and `/rooms/[id]` | Room catalogue and room details |
-| `/booking` and `/booking/success` | Booking form and success view |
+| `/booking`, `/booking/continue`, and `/booking/success` | Booking, payment retry, and verified payment result |
 | `/offers`, `/amenities`, `/gallery`, `/about`, `/contact` | Hotel discovery pages |
 | `/events` and `/events/book` | Events information and booking |
 | `/family` and `/family/book` | Family experience and booking |
@@ -73,17 +97,19 @@ A luxury hotel discovery and reservation web application built around a royal In
 
 | Endpoint | Methods / responsibility |
 | --- | --- |
-| `/api/auth/login` | `POST` sign in |
+| `/api/auth/[...nextauth]` | NextAuth sign-in/session endpoints when that provider is selected |
 | `/api/auth/register` | `POST` create guest account/profile |
 | `/api/auth/admin-otp/send` | `POST` send admin OTP |
 | `/api/auth/admin-otp/verify` | `POST` verify admin OTP |
+| `/api/auth/admin-otp/session` | `DELETE` clear the verified admin session |
 | `/api/rooms` | `GET` room list with type, price, and date filters |
 | `/api/rooms/[id]` | Room detail and management operations |
 | `/api/rooms/[id]/availability` | `GET` availability for a date range |
 | `/api/bookings` | `GET` booking list; `POST` create booking |
 | `/api/bookings/[id]` | `GET`, `PATCH`, and `DELETE` a booking |
-| `/api/payments/create-intent` | `POST` create a Stripe PaymentIntent |
-| `/api/webhooks/stripe` | `POST` process Stripe payment/refund webhooks |
+| `/api/payments/create-checkout-session` | `POST` start server-priced Stripe Checkout |
+| `/api/payments/checkout-session` | `GET` verify the returned Stripe session |
+| `/api/webhooks/stripe` | `POST` confirm completed paid Checkout sessions, expire unpaid sessions, and process refund webhooks |
 | `/api/profile` | Profile operations |
 | `/api/contact` | `POST` save a contact message |
 | `/api/reviews` | `GET` reviews; `POST` submit a review |
@@ -102,6 +128,7 @@ app/
 	admin/        Admin dashboard pages
 	api/          Next.js Route Handlers
 	dashboard/    Guest account pages
+proxy.js        Authentication and route access checks
 components/
 	home/         Homepage sections
 	layout/       Navigation, footer, and dashboard layout
@@ -129,8 +156,11 @@ The Supabase migrations define the main entities below:
 - `offers`: discount configuration, validity dates, eligible room types, and inclusions.
 - `loyalty_transactions`: earned, redeemed, adjusted, and other point movements.
 - `contact_messages` and `newsletter_subscribers`: guest inquiries and subscription records.
+- `admin_otp`: short-lived admin verification codes.
 
-Row Level Security policies are defined in the migrations. Apply the migration SQL to the Supabase project before using the database-backed pages and APIs. The seed file contains sample room and offer data; review its validity dates and image paths before using it as production content.
+The schema has eight core tables plus `admin_otp` (nine tables total). Row Level Security is enabled and policies are defined in the Supabase migrations. Server routes using the service-role key also perform their own authorization checks because service-role database requests bypass RLS.
+
+Migration `004_booking_payments_and_sms.sql` adds booking consent/payment notification fields and a GiST exclusion constraint that prevents overlapping active stays. Review and resolve any existing overlapping reservations before applying it. Apply all migrations before using the database-backed pages and APIs. The optional `supabase/seed.sql` file contains sample room and offer data; review its validity dates and image paths before using it as production content.
 
 ## Run Locally
 
@@ -143,6 +173,8 @@ Row Level Security policies are defined in the migrations. Apply the migration S
 ### Install and start
 
 ```bash
+git clone https://github.com/thepuneeth-s/therajmahal.git
+cd therajmahal
 npm ci
 cp .env.example .env.local
 # Fill in the required values in .env.local
@@ -150,6 +182,13 @@ npm run dev
 ```
 
 Open `http://localhost:3000`.
+
+### Set up Supabase
+
+1. Create a Supabase project and configure its URL, anon key, and service-role key in `.env.local`.
+2. Apply the SQL migrations in `supabase/migrations/` in order. Review existing reservations for overlapping active stays before applying migration 004.
+3. Optionally load `supabase/seed.sql` for sample room and offer records. Inspect sample content before using it outside local development.
+4. Configure the Stripe, Resend, and optional Twilio settings below for the integrations you plan to use.
 
 ### Environment variables
 
@@ -159,6 +198,9 @@ Set these in `.env.local` as required by the features you intend to run:
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | Application URL, including OTP links |
 | `NEXT_PUBLIC_SITE_NAME` | Site display/configuration |
+| `NEXT_PUBLIC_AUTH_PROVIDER` | `supabase` (default) or `nextauth`, selected per deployment |
+| `NEXTAUTH_SECRET` | Required when NextAuth is selected; use a long random secret |
+| `NEXTAUTH_URL` | Canonical URL required for deployed NextAuth sessions |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser and middleware Supabase access |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side Supabase admin operations; secret, never expose to browser |
@@ -166,9 +208,11 @@ Set these in `.env.local` as required by the features you intend to run:
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe.js client setup |
 | `STRIPE_WEBHOOK_SECRET` | Verify Stripe webhook signatures |
 | `RESEND_API_KEY` | Resend email delivery |
-| `EMAIL_FROM` | Configured sender identity (some code currently uses a fixed sender) |
+| `EMAIL_FROM` | Verified sender identity for Resend |
 | `NEXT_PUBLIC_GOOGLE_MAPS_KEY` | Google Maps embeds/integration where used |
-| `ADMIN_EMAIL` | Admin-related configuration (some admin OTP/login code uses a fixed email) |
+| `ADMIN_EMAIL` | Email address allowed to request admin OTP |
+| `ADMIN_OTP_SECRET` | Secret used to hash admin OTPs at rest |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | Optional Twilio delivery; set all three to enable opt-in booking SMS |
 
 Do not commit `.env.local` or place service-role, payment, or email credentials in client-side code. Keep `.env.example` limited to placeholders.
 
@@ -176,24 +220,32 @@ Do not commit `.env.local` or place service-role, payment, or email credentials 
 
 ```bash
 npm run dev      # Start the development server
-npm run lint     # Run Next.js ESLint checks
+npm run lint     # Run ESLint
 npm run build    # Create a production build
 npm run start    # Serve the production build
 ```
 
-## Current Implementation Notes
+## Authentication and provider behavior
 
-- The booking UI currently submits directly to `/api/bookings`. Although Stripe PaymentIntent and webhook endpoints exist, the current booking page does not call `/api/payments/create-intent` as part of that flow.
-- The booking creation handler currently sets a new booking to `confirmed` and `payment_status: "paid"` immediately. It does not persist the PaymentIntent ID from the request. Connect and verify payment confirmation before treating this as a production payment flow.
-- Several API handlers use the Supabase service-role client. Middleware protects the dashboard/admin page routes, but each API endpoint must also enforce the caller's identity and permissions before production use. Never rely on page middleware as API authorization.
-- Supabase, Stripe, Resend, and Maps behavior depends on valid environment credentials and deployed provider configuration. Empty or placeholder values are suitable only for local scaffolding, not live operations.
-- This README records the current repository implementation. It does not certify external integrations, credentials, database policies, or deployment configuration.
+Supabase Auth remains the identity/password store in both modes. `NEXT_PUBLIC_AUTH_PROVIDER=supabase` uses Supabase sessions in the browser; `nextauth` issues NextAuth JWT sessions after validating credentials against Supabase Auth. Select one mode consistently across the deployment and configure `NEXTAUTH_SECRET`/`NEXTAUTH_URL` for NextAuth. This is not automatic failover: both modes still require the Supabase identity service and database.
+
+The booking UI redirects guests to Stripe Checkout; it does not collect card data. Booking prices are recalculated server-side, bookings remain pending until Stripe's signed webhook confirms payment, and the database constraint blocks overlapping active stays. Payment confirmation emails and SMS are attempted after payment; SMS requires explicit guest opt-in and complete Twilio configuration.
+
+API handlers that expose guest, admin, profile, booking, or moderation data enforce authorization server-side. This repository still requires deployment-specific setup and staging verification; code changes cannot validate real provider credentials, webhook delivery, email deliverability, or database migration success.
 
 ## Production Checklist
 
-1. Configure and apply the Supabase migrations; verify RLS policies and seed only intended data.
-2. Add server-side authorization and input validation to every API route that accesses privileged data.
-3. Complete and test the payment-intent, webhook, and booking state lifecycle before accepting real payments.
-4. Configure Resend sender-domain verification and Stripe webhook delivery for the deployed URL.
+1. Configure and apply all Supabase migrations; verify Row Level Security is enabled and policies match the intended guest/admin access. Resolve overlapping existing bookings before migration 004.
+2. Select one authentication mode and configure the required Supabase and (if selected) NextAuth environment values. Verify that admin sign-in requires OTP.
+3. Configure Stripe Checkout and signed webhook delivery for the deployed URL. Test paid Checkout, expiry, full/partial refunds, and failure handling. The current webhook does not process failed-payment events such as `payment_intent.payment_failed`.
+4. Configure a verified Resend sender. For SMS, set all Twilio values and test only with explicit guest consent.
 5. Review sample offers, rates, contact details, image assets, and policy copy before launch.
 6. Run `npm run lint` and `npm run build`, then exercise guest and admin workflows in a staging environment.
+
+---
+
+<div align="center">
+
+Built by [Puneeth S](https://github.com/thepuneeth-s) · [GitHub](https://github.com/thepuneeth-s) · [LinkedIn search](https://www.linkedin.com/search/results/people/?keywords=Puneeth%20S%20thepuneeth-s)
+
+</div>

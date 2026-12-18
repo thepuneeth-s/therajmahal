@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { authorizeRequest } from "@/lib/auth-server";
+
+export const dynamic = "force-dynamic";
 
 // GET /api/admin/stats
-export async function GET() {
+export async function GET(request) {
   try {
+    const { response } = await authorizeRequest(request, { admin: true });
+    if (response) return response;
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString();
@@ -18,14 +23,17 @@ export async function GET() {
       { data: reviews },
     ] = await Promise.all([
       supabaseAdmin.from("bookings").select("*", { count: "exact", head: true }),
-      supabaseAdmin.from("bookings").select("total_amount, status, created_at").gte("created_at", startOfMonth).lte("created_at", endOfMonth).neq("status", "cancelled"),
+      supabaseAdmin.from("bookings").select("total_amount, refund_amount, status, created_at").gte("created_at", startOfMonth).lte("created_at", endOfMonth).in("payment_status", ["paid", "partially_refunded"]),
       supabaseAdmin.from("profiles").select("*", { count: "exact", head: true }).eq("role", "guest"),
       supabaseAdmin.from("rooms").select("id, name, slug, type, status, base_price"),
       supabaseAdmin.from("bookings").select("*, rooms(name, slug, type)").order("created_at", { ascending: false }).limit(10),
       supabaseAdmin.from("reviews").select("rating").eq("status", "approved"),
     ]);
 
-    const monthlyRevenue = (monthBookings || []).reduce((sum, b) => sum + (b.total_amount || 0), 0);
+    const monthlyRevenue = (monthBookings || []).reduce(
+      (sum, b) => sum + Number(b.total_amount || 0) - Number(b.refund_amount || 0),
+      0
+    );
     const monthlyBookingCount = (monthBookings || []).length;
 
     const totalRooms = (roomStats || []).length;
@@ -46,13 +54,13 @@ export async function GET() {
       const mEnd = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString();
       const { data: mData } = await supabaseAdmin
         .from("bookings")
-        .select("total_amount")
+        .select("total_amount, refund_amount")
         .gte("created_at", mStart)
         .lte("created_at", mEnd)
-        .neq("status", "cancelled");
+        .in("payment_status", ["paid", "partially_refunded"]);
       monthlyChart.push({
         month: d.toLocaleDateString("en-IN", { month: "short" }),
-        revenue: (mData || []).reduce((s, b) => s + (b.total_amount || 0), 0),
+        revenue: (mData || []).reduce((s, b) => s + Number(b.total_amount || 0) - Number(b.refund_amount || 0), 0),
         bookings: (mData || []).length,
       });
     }
@@ -73,6 +81,7 @@ export async function GET() {
       monthlyChart,
     });
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("Admin stats failed:", error.message);
+    return NextResponse.json({ error: "Unable to load statistics" }, { status: 500 });
   }
 }

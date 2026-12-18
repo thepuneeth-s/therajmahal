@@ -9,8 +9,6 @@ import { Button } from "@/components/ui/Button";
 import { LogoModal, useLogoModal } from "@/components/ui/LogoModal";
 import { useAuth } from "@/hooks/useAuth";
 
-const ADMIN_EMAIL = "thekingsmanprithish@gmail.com";
-
 export default function LoginPage() {
   const router = useRouter();
   const { login, adminSendOTP, adminVerifyOTP, loading, error, clearError } = useAuth();
@@ -43,8 +41,6 @@ export default function LoginPage() {
     }
   }, [step]);
 
-  const isAdminEmail = email.toLowerCase().trim() === ADMIN_EMAIL;
-
   // Handle credential form submit
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -58,38 +54,22 @@ export default function LoginPage() {
 
     setFormLoading(true);
 
-    if (isAdminEmail) {
-      // Admin flow: verify password → send OTP
-      const result = await adminSendOTP(email.trim(), password);
-      setFormLoading(false);
+    const result = await login(email.trim(), password);
+    setFormLoading(false);
 
-      if (result.success) {
+    if (result.success && result.requiresOTP) {
+      const otpResult = await adminSendOTP(email.trim(), password);
+      if (otpResult.success) {
         setStep("otp");
-        setOtpTimer(300); // 5 minutes
+        setOtpTimer(300);
         setOtpMessage("A 6-digit OTP has been sent to your email.");
       } else {
-        setFormError(result.error || "Invalid credentials.");
+        setFormError(otpResult.error || "Unable to send the admin verification code.");
       }
+    } else if (result.success) {
+      router.push("/dashboard");
     } else {
-      // Normal guest login
-      const result = await login(email.trim(), password);
-      setFormLoading(false);
-
-      if (result.success) {
-        if (result.requiresOTP) {
-          // If somehow another admin email triggers OTP
-          const otpResult = await adminSendOTP(email.trim(), password);
-          if (otpResult.success) {
-            setStep("otp");
-            setOtpTimer(300);
-            setOtpMessage("A 6-digit OTP has been sent to your email.");
-          }
-        } else {
-          router.push("/dashboard");
-        }
-      } else {
-        setFormError(result.error || "Invalid email or password.");
-      }
+      setFormError(result.error || "Invalid email or password.");
     }
   };
 
@@ -143,11 +123,8 @@ export default function LoginPage() {
 
     if (result.success) {
       setStep("success");
-      console.log("[Admin Login] OTP verified! Redirecting to /admin in 1.5s...");
-      // Use hard redirect to ensure cookies are sent with the new request
       setTimeout(() => {
-        console.log("[Admin Login] Redirecting NOW...");
-        window.location.href = "/admin";
+        router.replace("/admin");
       }, 1500);
     } else {
       setFormError(result.error || "Invalid OTP. Please try again.");
@@ -284,16 +261,6 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Admin badge indicator */}
-              {isAdminEmail && email.length > 0 && (
-                <div className="flex items-center gap-2 bg-gold-400/10 border border-gold-400/30 rounded-lg px-4 py-2.5">
-                  <ShieldCheck className="w-4 h-4 text-gold-400" />
-                  <span className="text-gold-400 text-xs font-heading tracking-wider">
-                    ADMIN LOGIN — OTP verification required
-                  </span>
-                </div>
-              )}
-
               <div className="flex justify-between items-center">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" className="w-4 h-4 rounded border-marble-400 text-gold-400 focus:ring-gold-400" />
@@ -308,11 +275,11 @@ export default function LoginPage() {
                 {formLoading ? (
                   <span className="flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-midnight-950/30 border-t-midnight-950 rounded-full animate-spin" />
-                    {isAdminEmail ? "Verifying & Sending OTP..." : "Signing In..."}
+                    Signing In...
                   </span>
                 ) : (
                   <>
-                    {isAdminEmail ? "Verify & Send OTP" : "Sign In"}
+                    Sign In
                     <ArrowRight className="w-4 h-4 ml-2" />
                   </>
                 )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   BedDouble, User, Sparkles, CreditCard,
@@ -55,7 +55,6 @@ const roomImages = {
 
 function BookingContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const preselectedRoom = searchParams.get("room") || "";
   const { user, profile } = useAuthStore();
 
@@ -63,6 +62,7 @@ function BookingContent() {
   const [roomsLoading, setRoomsLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
+  const [pendingBookingRef, setPendingBookingRef] = useState(null);
 
   const [step, setStep] = useState(1);
   const [booking, setBooking] = useState({
@@ -74,11 +74,11 @@ function BookingContent() {
     name: "",
     email: "",
     phone: "",
+    smsOptIn: false,
     nationality: "",
     arrivalTime: "",
     specialRequests: "",
     extras: [],
-    promoCode: "",
     agreeTerms: false,
   });
   const [addOnFilter, setAddOnFilter] = useState("All");
@@ -415,6 +415,15 @@ function BookingContent() {
                       />
                     </div>
                   </div>
+                  <label className="flex items-start gap-3 text-sm text-midnight-500 font-body">
+                    <input
+                      type="checkbox"
+                      checked={booking.smsOptIn}
+                      onChange={(e) => updateBooking("smsOptIn", e.target.checked)}
+                      className="mt-1 w-4 h-4 rounded border-marble-300 text-gold-500 focus:ring-gold-400"
+                    />
+                    <span>I agree to receive transactional booking updates by SMS. Message and data rates may apply.</span>
+                  </label>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
@@ -652,63 +661,14 @@ function BookingContent() {
                 <div className="bg-white rounded-2xl shadow-lg border border-marble-200 p-6 sm:p-8">
                   <h2 className="font-heading text-2xl font-semibold text-midnight-950 mb-6">Payment Details</h2>
 
-                  <div className="mb-6">
-                    <label className="text-sm font-heading text-midnight-500 tracking-wider uppercase block mb-2">Promo Code</label>
-                    <div className="flex gap-2">
-                      <input type="text" value={booking.promoCode}
-                        onChange={(e) => updateBooking("promoCode", e.target.value.toUpperCase())}
-                        placeholder="e.g., ROYAL20"
-                        className="flex-1 border border-marble-300 rounded-xl px-4 py-3 font-body uppercase focus:ring-2 focus:ring-gold-400 focus:border-gold-400 focus:outline-none transition-all"
-                      />
-                      <Button variant="outlineGold" className="px-6">Apply</Button>
-                    </div>
-                    <p className="text-xs text-midnight-400 font-body mt-1.5">Try ROYAL20 for 20% off your first stay</p>
-                  </div>
-
-                  <div className="space-y-4 mb-6">
-                    <div>
-                      <label className="text-sm font-heading text-midnight-500 tracking-wider uppercase block mb-2">Cardholder Name</label>
-                      <input type="text" placeholder="Name as on card"
-                        className="w-full border border-marble-300 rounded-xl px-4 py-3 font-body focus:ring-2 focus:ring-gold-400 focus:border-gold-400 focus:outline-none transition-all"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm font-heading text-midnight-500 tracking-wider uppercase block mb-2">Card Number</label>
-                      <input type="text" placeholder="4242 4242 4242 4242" maxLength={19}
-                        className="w-full border border-marble-300 rounded-xl px-4 py-3 font-body tracking-wider focus:ring-2 focus:ring-gold-400 focus:border-gold-400 focus:outline-none transition-all"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-sm font-heading text-midnight-500 tracking-wider uppercase block mb-2">Expiry Date</label>
-                        <input type="text" placeholder="MM / YY" maxLength={5}
-                          className="w-full border border-marble-300 rounded-xl px-4 py-3 font-body focus:ring-2 focus:ring-gold-400 focus:border-gold-400 focus:outline-none transition-all"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-sm font-heading text-midnight-500 tracking-wider uppercase block mb-2">CVC</label>
-                        <input type="text" placeholder="123" maxLength={4}
-                          className="w-full border border-marble-300 rounded-xl px-4 py-3 font-body focus:ring-2 focus:ring-gold-400 focus:border-gold-400 focus:outline-none transition-all"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 mb-4">
-                    <span className="text-xs text-midnight-400 font-body">We accept:</span>
-                    {["Visa", "Mastercard", "Amex", "RuPay", "UPI"].map((c) => (
-                      <span key={c} className="text-xs bg-marble-100 text-midnight-500 px-2 py-1 rounded font-heading">{c}</span>
-                    ))}
-                  </div>
-
                   <div className="bg-peacock-50 border border-peacock-200 rounded-xl p-4 mb-6 space-y-2">
                     <div className="flex items-center gap-2 text-sm text-peacock-700 font-body">
                       <Shield className="w-4 h-4 text-peacock-500" />
-                      Payment secured by Stripe — PCI-DSS Level 1 compliant
+                      You will complete payment on Stripe&apos;s secure checkout page.
                     </div>
                     <div className="flex items-center gap-2 text-sm text-peacock-700 font-body">
                       <Check className="w-4 h-4 text-peacock-500" />
-                      256-bit SSL encryption protects your data
+                      Your card details are entered directly with Stripe and never stored here.
                     </div>
                   </div>
 
@@ -730,29 +690,40 @@ function BookingContent() {
                       setSubmitting(true);
                       setSubmitError(null);
                       try {
-                        const res = await fetch("/api/bookings", {
+                        let bookingRef = pendingBookingRef;
+                        if (!bookingRef) {
+                          const bookingResponse = await fetch("/api/bookings", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              room_id: selectedRoom.id,
+                              check_in: booking.checkIn,
+                              check_out: booking.checkOut,
+                              guests: booking.adults + booking.children,
+                              guest_name: booking.name,
+                              guest_email: booking.email,
+                              guest_phone: booking.phone,
+                              sms_opt_in: booking.smsOptIn,
+                              special_requests: booking.specialRequests,
+                              extras: booking.extras,
+                              terms_accepted: booking.agreeTerms,
+                            }),
+                          });
+                          const bookingData = await bookingResponse.json();
+                          if (!bookingResponse.ok) throw new Error(bookingData.error || "Booking failed");
+                          bookingRef = bookingData.booking_ref;
+                          setPendingBookingRef(bookingRef);
+                        }
+                        const paymentResponse = await fetch("/api/payments/create-checkout-session", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            room_id: selectedRoom.id,
-                            check_in: booking.checkIn,
-                            check_out: booking.checkOut,
-                            guests: booking.adults + booking.children,
-                            guest_name: booking.name,
-                            guest_email: booking.email,
-                            guest_phone: booking.phone,
-                            special_requests: booking.specialRequests,
-                            extras: booking.extras,
-                            nights,
-                            room_total: roomTotal,
-                            extras_total: extrasTotal,
-                            tax: taxes,
-                            total_amount: grandTotal,
-                          }),
+                          body: JSON.stringify({ booking_ref: bookingRef }),
                         });
-                        const data = await res.json();
-                        if (!res.ok) throw new Error(data.error || "Booking failed");
-                        router.push(`/booking/success?ref=${data.booking_ref || data.id}`);
+                        const paymentData = await paymentResponse.json();
+                        if (!paymentResponse.ok || !paymentData.url) {
+                          throw new Error(paymentData.error || "Unable to start secure payment");
+                        }
+                        window.location.assign(paymentData.url);
                       } catch (err) {
                         setSubmitError(err.message);
                       } finally {
@@ -761,7 +732,7 @@ function BookingContent() {
                     }}>
                     <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
                     <CreditCard className="w-5 h-5 mr-2 relative z-10" />
-                    <span className="relative z-10">{submitting ? "Processing..." : `Confirm & Pay ${formatPrice(grandTotal)}`}</span>
+                    <span className="relative z-10">{submitting ? "Processing..." : `Continue to Pay ${formatPrice(grandTotal)}`}</span>
                   </Button>
                   {submitError && (
                     <p className="text-crimson-600 text-sm font-body text-center mt-3">{submitError}</p>

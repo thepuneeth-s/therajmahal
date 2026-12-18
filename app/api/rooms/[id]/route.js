@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin as supabase } from "@/lib/supabaseAdmin";
+import { authorizeRequest } from "@/lib/auth-server";
+
+export const dynamic = "force-dynamic";
 
 // GET /api/rooms/[id] - supports both UUID and slug
 export async function GET(request, { params }) {
@@ -32,8 +35,14 @@ export async function GET(request, { params }) {
 // PATCH /api/rooms/[id]
 export async function PATCH(request, { params }) {
   try {
+    const { response } = await authorizeRequest(request, { admin: true });
+    if (response) return response;
     const { id } = await params;
     const body = await request.json();
+    const fields = ["name", "slug", "type", "description", "short_description", "base_price", "weekend_price", "capacity", "size_sqft", "bed_type", "floor", "view", "status", "amenities", "features", "images", "thumbnail", "is_featured", "sort_order"];
+    if (!body || Object.keys(body).length === 0 || Object.keys(body).some((field) => !fields.includes(field))) {
+      return NextResponse.json({ error: "Room update contains unsupported fields" }, { status: 400 });
+    }
 
     const { data, error } = await supabase
       .from("rooms")
@@ -45,6 +54,7 @@ export async function PATCH(request, { params }) {
     if (error) throw error;
     return NextResponse.json(data);
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("Room update failed:", error.message);
+    return NextResponse.json({ error: "Unable to update room" }, { status: 500 });
   }
 }

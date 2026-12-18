@@ -1,44 +1,68 @@
 import { NextResponse } from "next/server";
-import { supabaseAdmin as supabase } from "@/lib/supabaseAdmin";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { authorizeRequest } from "@/lib/auth-server";
 
-// GET /api/profile?userId=... - Get user profile
+export const dynamic = "force-dynamic";
+
+const editableFields = [
+  "full_name",
+  "phone",
+  "avatar_url",
+  "date_of_birth",
+  "nationality",
+  "address",
+  "city",
+  "state",
+  "country",
+  "zip_code",
+  "preferences",
+  "notification_email",
+  "notification_sms",
+  "notification_push",
+];
+
 export async function GET(request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("userId");
-    if (!userId) return NextResponse.json({ error: "userId required" }, { status: 400 });
+    const { auth, response } = await authorizeRequest(request);
+    if (response) return response;
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("profiles")
       .select("*")
-      .eq("id", userId)
+      .eq("id", auth.user.id)
       .single();
 
     if (error) throw error;
     return NextResponse.json(data);
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("Profile read failed:", error.message);
+    return NextResponse.json({ error: "Unable to load profile" }, { status: 500 });
   }
 }
 
-// PUT /api/profile - Update profile
 export async function PUT(request) {
   try {
+    const { auth, response } = await authorizeRequest(request);
+    if (response) return response;
     const body = await request.json();
-    const { userId, ...updates } = body;
-    if (!userId) return NextResponse.json({ error: "userId required" }, { status: 400 });
+    const updates = Object.fromEntries(
+      Object.entries(body || {}).filter(([field]) => editableFields.includes(field))
+    );
+    if (!Object.keys(updates).length) {
+      return NextResponse.json({ error: "No editable profile fields provided" }, { status: 400 });
+    }
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("profiles")
       .update(updates)
-      .eq("id", userId)
+      .eq("id", auth.user.id)
       .select()
       .single();
 
     if (error) throw error;
     return NextResponse.json(data);
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("Profile update failed:", error.message);
+    return NextResponse.json({ error: "Unable to update profile" }, { status: 500 });
   }
 }

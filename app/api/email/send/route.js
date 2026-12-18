@@ -1,29 +1,50 @@
 import { NextResponse } from "next/server";
 import { resend } from "@/lib/resend";
+import { authorizeRequest } from "@/lib/auth-server";
 
 // POST /api/email/send
 export async function POST(request) {
   try {
+    const { response } = await authorizeRequest(request, { admin: true });
+    if (response) return response;
     const { to, subject, template, data } = await request.json();
 
-    if (!to || !subject) {
+    if (typeof to !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)
+      || typeof subject !== "string" || !subject.trim() || subject.length > 180) {
       return NextResponse.json({ error: "Recipient and subject are required" }, { status: 400 });
+    }
+    if (template && !["booking-confirmation", "booking-cancellation", "welcome"].includes(template)) {
+      return NextResponse.json({ error: "Unsupported email template" }, { status: 400 });
     }
 
     const result = await resend.emails.send({
-      from: "The Rajmahal Grand <noreply@therajmahalgrand.com>",
+      from: process.env.EMAIL_FROM || "The Rajmahal Grand <noreply@therajmahalgrand.com>",
       to,
-      subject,
+      subject: subject.trim(),
       html: generateEmailHTML(template, data),
     });
 
     return NextResponse.json({ success: true, messageId: result.id });
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("Email send failed:", error.message);
+    return NextResponse.json({ error: "Unable to send email" }, { status: 500 });
   }
 }
 
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[char]);
+}
+
 function generateEmailHTML(template, data) {
+  const safe = Object.fromEntries(
+    Object.entries(data || {}).map(([key, value]) => [key, escapeHtml(value)])
+  );
   const baseStyle = `
     font-family: 'Georgia', serif;
     max-width: 600px;
@@ -48,14 +69,14 @@ function generateEmailHTML(template, data) {
             <p style="margin:5px 0 0; font-size:12px; color:#FAF0E6;">Booking Confirmation</p>
           </div>
           <div style="padding:30px;">
-            <p>Dear ${data?.guestName || "Guest"},</p>
+            <p>Dear ${safe.guestName || "Guest"},</p>
             <p>Your booking has been confirmed!</p>
             <div style="background:white; padding:20px; border-radius:8px; margin:20px 0; border: 1px solid #D4AF3740;">
-              <p><strong>Booking Ref:</strong> ${data?.bookingRef || ""}</p>
-              <p><strong>Room:</strong> ${data?.roomName || ""}</p>
-              <p><strong>Check-in:</strong> ${data?.checkIn || ""}</p>
-              <p><strong>Check-out:</strong> ${data?.checkOut || ""}</p>
-              <p><strong>Total:</strong> ₹${data?.total || ""}</p>
+              <p><strong>Booking Ref:</strong> ${safe.bookingRef || ""}</p>
+              <p><strong>Room:</strong> ${safe.roomName || ""}</p>
+              <p><strong>Check-in:</strong> ${safe.checkIn || ""}</p>
+              <p><strong>Check-out:</strong> ${safe.checkOut || ""}</p>
+              <p><strong>Total:</strong> ₹${safe.total || ""}</p>
             </div>
             <p>We look forward to welcoming you!</p>
             <p style="color:#8B0000; font-style:italic;">The Rajmahal Grand Hotels</p>
@@ -71,8 +92,8 @@ function generateEmailHTML(template, data) {
             <p style="margin:5px 0 0; font-size:12px; color:#FAF0E6;">Booking Cancellation</p>
           </div>
           <div style="padding:30px;">
-            <p>Dear ${data?.guestName || "Guest"},</p>
-            <p>Your booking <strong>${data?.bookingRef || ""}</strong> has been cancelled.</p>
+            <p>Dear ${safe.guestName || "Guest"},</p>
+            <p>Your booking <strong>${safe.bookingRef || ""}</strong> has been cancelled.</p>
             <p>If a refund is applicable, it will be processed within 5-7 business days.</p>
             <p>We hope to host you in the future.</p>
             <p style="color:#8B0000; font-style:italic;">The Rajmahal Grand Hotels</p>
@@ -88,7 +109,7 @@ function generateEmailHTML(template, data) {
             <p style="margin:5px 0 0; font-size:12px; color:#FAF0E6;">Welcome to Royal Rewards</p>
           </div>
           <div style="padding:30px;">
-            <p>Dear ${data?.name || "Guest"},</p>
+            <p>Dear ${safe.name || "Guest"},</p>
             <p>Welcome to The Rajmahal Grand family! Your Royal Rewards account is now active.</p>
             <p>As a Bronze member, you already enjoy:</p>
             <ul>
@@ -109,7 +130,7 @@ function generateEmailHTML(template, data) {
             <h1 style="margin:0; font-size:24px;">🏰 The Rajmahal Grand</h1>
           </div>
           <div style="padding:30px;">
-            <p>${data?.message || "Thank you for choosing The Rajmahal Grand Hotels."}</p>
+            <p>${safe.message || "Thank you for choosing The Rajmahal Grand Hotels."}</p>
           </div>
         </div>
       `;
