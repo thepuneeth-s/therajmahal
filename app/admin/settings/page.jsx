@@ -186,7 +186,7 @@ export default function AdminSettingsPage() {
                         <CreditCard className="w-5 h-5 text-purple-700" />
                       </div>
                       <div>
-                        <p className="font-heading text-sm text-midnight-800">Stripe</p>
+                        <p className="font-heading text-sm text-midnight-800">Razorpay</p>
                         <p className="text-xs text-marble-500 font-body">Primary payment processor</p>
                       </div>
                     </div>

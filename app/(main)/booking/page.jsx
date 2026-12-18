@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useMemo, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Script from "next/script";
 import {
   BedDouble, User, Sparkles, CreditCard,
   Check, ArrowRight, ArrowLeft, Calendar, Users, Minus, Plus,
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { EXTRAS } from "@/lib/constants";
 import { formatPrice } from "@/lib/formatters";
 import useAuthStore from "@/stores/authStore";
+import { launchRazorpayCheckout } from "@/lib/razorpay-checkout";
 
 const steps = [
   { id: 1, label: "Room & Dates", icon: BedDouble },
@@ -54,6 +56,7 @@ const roomImages = {
 };
 
 function BookingContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedRoom = searchParams.get("room") || "";
   const { user, profile } = useAuthStore();
@@ -158,6 +161,7 @@ function BookingContent() {
 
   return (
     <div className="min-h-screen bg-marble-50">
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       {/* Hero Header */}
       <section className="bg-midnight-950 pt-36 pb-16 relative overflow-hidden">
         <div className="absolute inset-0 opacity-5">
@@ -664,11 +668,11 @@ function BookingContent() {
                   <div className="bg-peacock-50 border border-peacock-200 rounded-xl p-4 mb-6 space-y-2">
                     <div className="flex items-center gap-2 text-sm text-peacock-700 font-body">
                       <Shield className="w-4 h-4 text-peacock-500" />
-                      You will complete payment on Stripe&apos;s secure checkout page.
+                      You will complete payment in Razorpay&apos;s secure checkout.
                     </div>
                     <div className="flex items-center gap-2 text-sm text-peacock-700 font-body">
                       <Check className="w-4 h-4 text-peacock-500" />
-                      Your card details are entered directly with Stripe and never stored here.
+                      Your payment details are entered directly with Razorpay and never stored here.
                     </div>
                   </div>
 
@@ -714,16 +718,43 @@ function BookingContent() {
                           bookingRef = bookingData.booking_ref;
                           setPendingBookingRef(bookingRef);
                         }
-                        const paymentResponse = await fetch("/api/payments/create-checkout-session", {
+                        const paymentResponse = await fetch("/api/payments/create-order", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({ booking_ref: bookingRef }),
                         });
                         const paymentData = await paymentResponse.json();
-                        if (!paymentResponse.ok || !paymentData.url) {
+                        if (paymentResponse.ok && paymentData.alreadyPaid) {
+                          router.push(`/booking/success?booking_ref=${encodeURIComponent(paymentData.booking.reference)}`);
+                          return;
+                        }
+                        if (!paymentResponse.ok || !paymentData.order?.id) {
                           throw new Error(paymentData.error || "Unable to start secure payment");
                         }
-                        window.location.assign(paymentData.url);
+                        launchRazorpayCheckout({
+                          ...paymentData,
+                          onPayment: async (payment) => {
+                            setSubmitting(true);
+                            try {
+                              const verification = await fetch("/api/payments/verify", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify(payment),
+                              });
+                              const result = await verification.json();
+                              if (!verification.ok) throw new Error(result.error || "Payment verification failed");
+                              router.push(`/booking/success?booking_ref=${encodeURIComponent(result.bookingRef)}`);
+                            } catch (error) {
+                              setSubmitError(error.message);
+                              setSubmitting(false);
+                            }
+                          },
+                          onDismiss: () => setSubmitting(false),
+                          onFailure: (failure) => {
+                            setSubmitError(failure.error?.description || "Payment was not completed. You can retry securely.");
+                            setSubmitting(false);
+                          },
+                        });
                       } catch (err) {
                         setSubmitError(err.message);
                       } finally {

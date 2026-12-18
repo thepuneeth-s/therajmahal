@@ -8,7 +8,7 @@
 [![React](https://img.shields.io/badge/React-19-149eca?logo=react)](https://react.dev/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-f7df1e?logo=javascript&logoColor=111)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%20%7C%20RLS-3ecf8e?logo=supabase&logoColor=white)](https://supabase.com/)
-[![Stripe](https://img.shields.io/badge/Payments-Stripe-635bff?logo=stripe&logoColor=white)](https://stripe.com/)
+[![Razorpay](https://img.shields.io/badge/Payments-Razorpay-0C2451?logo=razorpay&logoColor=white)](https://razorpay.com/)
 
 [Live demo](https://therajmahalgrand.com) · [Report a bug](https://github.com/thepuneeth-s/therajmahal/issues/new) · [Get started](#run-locally)
 
@@ -33,7 +33,7 @@ The admin screenshot uses illustrative sample metrics, not live guest or booking
 | Styling | Tailwind CSS 3, PostCSS |
 | Database | Supabase PostgreSQL with Row Level Security |
 | Identity and sessions | Supabase Auth; optional NextAuth-issued sessions |
-| Payments | Stripe Checkout and signed webhooks |
+| Payments | Razorpay Checkout, signature verification, and signed webhooks |
 | Email | Resend and React Email |
 | SMS | Optional Twilio booking notifications |
 | UI primitives and state | Radix UI, Lucide, Zustand, Embla |
@@ -64,11 +64,11 @@ The admin screenshot uses illustrative sample metrics, not live guest or booking
 ### Payments and email
 
 - Server-priced booking creation validates dates and reserves stays as pending; a database constraint prevents overlapping active stays.
-- Stripe Checkout handles card entry. Signed webhooks confirm paid bookings, expire unpaid sessions, and process full or partial refunds.
+- Razorpay Checkout handles payment entry. Server-verified payment signatures and signed webhooks confirm captured payments, track failed payments, and process full or partial refunds.
 - Optional Twilio booking SMS is sent only with guest opt-in.
 - React Email templates available in `emails/`: [welcome](emails/WelcomeEmail.jsx), [booking confirmation](emails/BookingConfirmation.jsx), [cancellation](emails/BookingCancellation.jsx), [check-in reminder](emails/CheckInReminder.jsx), and [review request](emails/ReviewRequest.jsx). The current automatic post-payment email flow sends the booking confirmation template; the other templates are available to wire into the appropriate lifecycle events.
 
-Stripe failure events such as `payment_intent.payment_failed` are not currently processed by the webhook. `/api/auth/login` is not a route in this project: sign-in uses Supabase Auth directly or the NextAuth handler, depending on deployment configuration.
+`/api/auth/login` is not a route in this project: sign-in uses Supabase Auth directly or the NextAuth handler, depending on deployment configuration.
 
 ## Routes
 
@@ -107,9 +107,9 @@ Stripe failure events such as `payment_intent.payment_failed` are not currently 
 | `/api/rooms/[id]/availability` | `GET` availability for a date range |
 | `/api/bookings` | `GET` booking list; `POST` create booking |
 | `/api/bookings/[id]` | `GET`, `PATCH`, and `DELETE` a booking |
-| `/api/payments/create-checkout-session` | `POST` start server-priced Stripe Checkout |
-| `/api/payments/checkout-session` | `GET` verify the returned Stripe session |
-| `/api/webhooks/stripe` | `POST` confirm completed paid Checkout sessions, expire unpaid sessions, and process refund webhooks |
+| `/api/payments/create-order` | `POST` create or resume a server-priced Razorpay order |
+| `/api/payments/verify` | `POST` verify Checkout signatures and captured payments; `GET` check booking payment status |
+| `/api/webhooks/razorpay` | `POST` verify Razorpay webhook signatures and process captured, failed, and refunded payments |
 | `/api/profile` | Profile operations |
 | `/api/contact` | `POST` save a contact message |
 | `/api/reviews` | `GET` reviews; `POST` submit a review |
@@ -136,7 +136,7 @@ components/
 	ui/           Shared UI primitives and animation components
 emails/         React Email templates
 hooks/          Auth, room, booking, availability, realtime, and admin hooks
-lib/            Supabase, Stripe, Resend, validation, formatting, and helpers
+lib/            Supabase, Razorpay, Resend, validation, formatting, and helpers
 stores/         Zustand auth, booking, filter, and notification stores
 supabase/
 	migrations/   Database schema and follow-up migrations
@@ -160,7 +160,7 @@ The Supabase migrations define the main entities below:
 
 The schema has eight core tables plus `admin_otp` (nine tables total). Row Level Security is enabled and policies are defined in the Supabase migrations. Server routes using the service-role key also perform their own authorization checks because service-role database requests bypass RLS.
 
-Migration `004_booking_payments_and_sms.sql` adds booking consent/payment notification fields and a GiST exclusion constraint that prevents overlapping active stays. Review and resolve any existing overlapping reservations before applying it. Apply all migrations before using the database-backed pages and APIs. The optional `supabase/seed.sql` file contains sample room and offer data; review its validity dates and image paths before using it as production content.
+Migration `004_booking_payments_and_sms.sql` adds booking consent/payment notification fields and a GiST exclusion constraint that prevents overlapping active stays. Migration `005_razorpay_payments.sql` adds Razorpay order/payment IDs. Review and resolve any existing overlapping reservations before applying migration 004. Apply all migrations before using the database-backed pages and APIs. The optional `supabase/seed.sql` file contains sample room and offer data; review its validity dates and image paths before using it as production content.
 
 ## Run Locally
 
@@ -188,7 +188,7 @@ Open `http://localhost:3000`.
 1. Create a Supabase project and configure its URL, anon key, and service-role key in `.env.local`.
 2. Apply the SQL migrations in `supabase/migrations/` in order. Review existing reservations for overlapping active stays before applying migration 004.
 3. Optionally load `supabase/seed.sql` for sample room and offer records. Inspect sample content before using it outside local development.
-4. Configure the Stripe, Resend, and optional Twilio settings below for the integrations you plan to use.
+4. Configure the Razorpay, Resend, and optional Twilio settings below for the integrations you plan to use.
 
 ### Environment variables
 
@@ -204,9 +204,9 @@ Set these in `.env.local` as required by the features you intend to run:
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser and middleware Supabase access |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side Supabase admin operations; secret, never expose to browser |
-| `STRIPE_SECRET_KEY` | Server-side Stripe requests |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe.js client setup |
-| `STRIPE_WEBHOOK_SECRET` | Verify Stripe webhook signatures |
+| `RAZORPAY_KEY_ID` | Razorpay public key ID used to create orders and initialize Checkout |
+| `RAZORPAY_KEY_SECRET` | Server-side Razorpay API and Checkout signature verification; keep secret |
+| `RAZORPAY_WEBHOOK_SECRET` | Verify Razorpay webhook signatures; keep secret |
 | `RESEND_API_KEY` | Resend email delivery |
 | `EMAIL_FROM` | Verified sender identity for Resend |
 | `NEXT_PUBLIC_GOOGLE_MAPS_KEY` | Google Maps embeds/integration where used |
@@ -231,7 +231,7 @@ npm run start    # Serve the production build
 
 Supabase Auth remains the identity/password store in both modes. `NEXT_PUBLIC_AUTH_PROVIDER=supabase` uses Supabase sessions in the browser; `nextauth` issues NextAuth JWT sessions after validating credentials against Supabase Auth. Select one mode consistently across the deployment and configure `NEXTAUTH_SECRET`/`NEXTAUTH_URL` only for NextAuth. With the default Supabase provider, those two NextAuth variables are not required. This is not automatic failover: both modes still require the Supabase identity service and database.
 
-The booking UI redirects guests to Stripe Checkout; it does not collect card data. Booking prices are recalculated server-side, bookings remain pending until Stripe's signed webhook confirms payment, and the database constraint blocks overlapping active stays. Payment confirmation emails and SMS are attempted after payment; SMS requires explicit guest opt-in and complete Twilio configuration.
+The booking UI opens Razorpay Checkout; it does not collect or store payment details. Booking prices are recalculated server-side, orders are created in INR from the stored booking total, and payments are verified using the Razorpay signature and payment API before confirmation. Signed webhooks also confirm captured payments, record failures, and process full or partial refunds. The database constraint blocks overlapping active stays. Payment confirmation emails and SMS are attempted after payment; SMS requires explicit guest opt-in and complete Twilio configuration.
 
 API handlers that expose guest, admin, profile, booking, or moderation data enforce authorization server-side. This repository still requires deployment-specific setup and staging verification; code changes cannot validate real provider credentials, webhook delivery, email deliverability, or database migration success.
 
@@ -239,7 +239,7 @@ API handlers that expose guest, admin, profile, booking, or moderation data enfo
 
 1. Configure and apply all Supabase migrations; verify Row Level Security is enabled and policies match the intended guest/admin access. Resolve overlapping existing bookings before migration 004.
 2. Select one authentication mode and configure the required Supabase and (if selected) NextAuth environment values. Verify that admin sign-in requires OTP.
-3. Configure Stripe Checkout and signed webhook delivery for the deployed URL. Test paid Checkout, expiry, full/partial refunds, and failure handling. The current webhook does not process failed-payment events such as `payment_intent.payment_failed`.
+3. Configure Razorpay Test Mode keys and a signed webhook at `https://YOUR_DOMAIN/api/webhooks/razorpay`. Subscribe to `payment.captured`, `payment.failed`, and `refund.processed`; enable automatic payment capture in the Razorpay dashboard. Test successful, failed, and refunded payments before switching to Live Mode keys. Remove unused `STRIPE_*` variables from the deployment environment; the app no longer uses Stripe.
 4. Configure a verified Resend sender. For SMS, set all Twilio values and test only with explicit guest consent.
 5. Review sample offers, rates, contact details, image assets, and policy copy before launch.
 6. Run `npm run lint` and `npm run build`, then exercise guest and admin workflows in a staging environment.

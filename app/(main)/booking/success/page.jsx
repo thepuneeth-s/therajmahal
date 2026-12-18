@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 
 function BookingSuccessContent() {
   const searchParams = useSearchParams();
-  const sessionId = searchParams.get("session_id");
+  const bookingRef = searchParams.get("booking_ref");
   const [state, setState] = useState({ loading: true, error: "", paymentReceived: false, confirmed: false, bookingRef: "" });
 
   useEffect(() => {
@@ -17,18 +17,18 @@ function BookingSuccessContent() {
     let timer;
 
     async function verifyPayment() {
-      if (!sessionId) {
-        setState({ loading: false, error: "No payment session was provided.", paymentReceived: false, confirmed: false, bookingRef: "" });
+      if (!bookingRef) {
+        setState({ loading: false, error: "No booking reference was provided.", paymentReceived: false, confirmed: false, bookingRef: "" });
         return;
       }
 
       try {
-        const response = await fetch(`/api/payments/checkout-session?session_id=${encodeURIComponent(sessionId)}`);
+        const response = await fetch(`/api/payments/verify?booking_ref=${encodeURIComponent(bookingRef)}`);
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Unable to verify payment");
         if (!active) return;
         setState({ loading: false, error: "", ...data });
-        if (data.paymentReceived && !data.confirmed && attempts < 10) {
+        if (!data.confirmed && attempts < 10) {
           attempts += 1;
           timer = setTimeout(verifyPayment, 2000);
         }
@@ -42,7 +42,7 @@ function BookingSuccessContent() {
       active = false;
       clearTimeout(timer);
     };
-  }, [sessionId]);
+  }, [bookingRef]);
 
   const heading = state.confirmed
     ? "Booking Confirmed!"
@@ -74,9 +74,9 @@ function BookingSuccessContent() {
             {state.error || (state.confirmed
               ? "Your payment is confirmed and the reservation is secured. A confirmation email will follow if email delivery is configured."
               : state.paymentReceived
-                ? "Stripe received your payment. We are waiting for the booking confirmation to finish."
+                ? "Razorpay received your payment. We are waiting for the booking confirmation to finish."
                 : state.loading
-                  ? "Please wait while we check the payment with Stripe."
+                  ? "Please wait while we check the payment with Razorpay."
                   : "We could not confirm a completed payment. Please contact reservations before trying again.")}
           </p>
 
