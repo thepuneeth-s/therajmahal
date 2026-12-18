@@ -1,7 +1,7 @@
 import { createHmac, randomInt } from "node:crypto";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { resend } from "@/lib/resend";
+import { getResendClient } from "@/lib/resend";
 
 // Admin email — only this email can trigger admin OTP
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -25,6 +25,9 @@ export async function POST(request) {
     }
     if (!ADMIN_EMAIL) {
       return NextResponse.json({ error: "Admin login is not configured" }, { status: 503 });
+    }
+    if (!process.env.RESEND_API_KEY) {
+      return NextResponse.json({ error: "Admin OTP email delivery is not configured" }, { status: 503 });
     }
 
     // Only allow the admin email
@@ -99,8 +102,8 @@ export async function POST(request) {
     const logoUrl = `${appUrl}/rajmahal-logo.png`;
 
     try {
-      const emailResult = await resend.emails.send({
-        from: "The Rajmahal Grand <onboarding@resend.dev>",
+      const emailResult = await getResendClient().emails.send({
+        from: process.env.EMAIL_FROM || "The Rajmahal Grand <onboarding@resend.dev>",
         to: email,
         subject: "🔐 Admin Login OTP — The Rajmahal Grand",
         html: `

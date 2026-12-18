@@ -199,8 +199,8 @@ Set these in `.env.local` as required by the features you intend to run:
 | `NEXT_PUBLIC_APP_URL` | Application URL, including OTP links |
 | `NEXT_PUBLIC_SITE_NAME` | Site display/configuration |
 | `NEXT_PUBLIC_AUTH_PROVIDER` | `supabase` (default) or `nextauth`, selected per deployment |
-| `NEXTAUTH_SECRET` | Required when NextAuth is selected; use a long random secret |
-| `NEXTAUTH_URL` | Canonical URL required for deployed NextAuth sessions |
+| `NEXTAUTH_SECRET` | Required only when NextAuth is selected; use a long random secret |
+| `NEXTAUTH_URL` | Canonical URL required only when NextAuth is selected |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser and middleware Supabase access |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side Supabase admin operations; secret, never expose to browser |
@@ -216,6 +216,8 @@ Set these in `.env.local` as required by the features you intend to run:
 
 Do not commit `.env.local` or place service-role, payment, or email credentials in client-side code. Keep `.env.example` limited to placeholders.
 
+Email credentials are read when an email is sent, not during the build. Missing `RESEND_API_KEY` therefore does not block deployment, but email and admin OTP delivery return an unavailable response until it is configured. The admin OTP sender defaults to Resend's `onboarding@resend.dev`; Resend restricts that sender to the account owner's address until you verify a domain you control.
+
 ## Useful Commands
 
 ```bash
@@ -227,7 +229,7 @@ npm run start    # Serve the production build
 
 ## Authentication and provider behavior
 
-Supabase Auth remains the identity/password store in both modes. `NEXT_PUBLIC_AUTH_PROVIDER=supabase` uses Supabase sessions in the browser; `nextauth` issues NextAuth JWT sessions after validating credentials against Supabase Auth. Select one mode consistently across the deployment and configure `NEXTAUTH_SECRET`/`NEXTAUTH_URL` for NextAuth. This is not automatic failover: both modes still require the Supabase identity service and database.
+Supabase Auth remains the identity/password store in both modes. `NEXT_PUBLIC_AUTH_PROVIDER=supabase` uses Supabase sessions in the browser; `nextauth` issues NextAuth JWT sessions after validating credentials against Supabase Auth. Select one mode consistently across the deployment and configure `NEXTAUTH_SECRET`/`NEXTAUTH_URL` only for NextAuth. With the default Supabase provider, those two NextAuth variables are not required. This is not automatic failover: both modes still require the Supabase identity service and database.
 
 The booking UI redirects guests to Stripe Checkout; it does not collect card data. Booking prices are recalculated server-side, bookings remain pending until Stripe's signed webhook confirms payment, and the database constraint blocks overlapping active stays. Payment confirmation emails and SMS are attempted after payment; SMS requires explicit guest opt-in and complete Twilio configuration.
 

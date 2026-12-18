@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { resend } from "@/lib/resend";
+import { getResendClient } from "@/lib/resend";
 import { authorizeRequest } from "@/lib/auth-server";
 
 // POST /api/email/send
@@ -7,6 +7,9 @@ export async function POST(request) {
   try {
     const { response } = await authorizeRequest(request, { admin: true });
     if (response) return response;
+    if (!process.env.RESEND_API_KEY) {
+      return NextResponse.json({ error: "Email delivery is not configured" }, { status: 503 });
+    }
     const { to, subject, template, data } = await request.json();
 
     if (typeof to !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)
@@ -17,7 +20,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "Unsupported email template" }, { status: 400 });
     }
 
-    const result = await resend.emails.send({
+    const result = await getResendClient().emails.send({
       from: process.env.EMAIL_FROM || "The Rajmahal Grand <noreply@therajmahalgrand.com>",
       to,
       subject: subject.trim(),
