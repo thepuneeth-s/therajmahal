@@ -17,24 +17,24 @@
   </p>
 </div>
 
-## 🏰 Project Preview
+## 🏰 The Experience
 
-| Guest experience | Hotel operations |
-| --- | --- |
-| ![Rajmahal guest website](docs/screenshots/home.png) | ![Rajmahal admin dashboard](docs/screenshots/admin.png) |
+Discover a complete hotel journey: guests explore rooms and experiences, reserve a stay, manage their account, and earn or redeem loyalty points. Hotel staff manage the operation through a role-protected dashboard.
 
-The Rajmahal Grand is a full-stack hotel experience for discovering rooms, booking stays, managing guest accounts, and operating hotel inventory. It includes a guest-facing website, authenticated guest dashboard, and a role-protected admin workspace.
+| 🏨 Discover | 🛏️ Reserve | 👤 Manage | ⚙️ Operate |
+| --- | --- | --- | --- |
+| Rooms, venues, offers, and experiences | Availability, guest details, add-ons, and secure checkout | Bookings, profile, activity, and royal rewards | Inventory, offers, guests, revenue, and reviews |
 
 ## ✨ Features
 
 | Area | Highlights |
 | --- | --- |
-| **Explore** | Responsive hotel pages, room catalogue and details, amenities, offers, venues, events, and galleries. |
-| **Book** | Availability-aware, four-step booking flow with guest details, optional add-ons, and server-calculated pricing. |
-| **Pay** | Razorpay Checkout with server-side signature verification and webhook support. |
-| **Guest account** | Registration and sign-in, booking details, profile settings, loyalty activity, and redeemable rewards. |
-| **Admin** | Bookings, rooms and physical inventory, guests, offers, revenue, reviews, and settings. Admin access includes email OTP verification. |
-| **Guest updates** | Resend email templates and optional Twilio SMS sent only when the guest opts in. |
+| **🏨 Explore** | Responsive hotel pages, room catalogue and details, amenities, offers, venues, events, and galleries. |
+| **🛏️ Book** | Availability-aware, four-step booking flow with guest details, optional add-ons, and server-calculated pricing. |
+| **💳 Pay** | Razorpay Checkout with server-side signature verification and webhook support. |
+| **👤 Guest account** | Registration and sign-in, booking details, profile settings, loyalty activity, and redeemable rewards. |
+| **⚙️ Admin** | Bookings, rooms and physical inventory, guests, offers, revenue, reviews, and settings. Admin access includes email OTP verification. |
+| **✉️ Guest updates** | Resend email templates and optional Twilio SMS sent only when the guest opts in. |
 
 ## 🧰 Technology
 
