@@ -44,7 +44,7 @@ export async function proxy(req) {
         }
       );
       const { data, error } = await supabase.auth.getUser();
-      if (error) throw error;
+      if (error && error.name !== "AuthSessionMissingError") throw error;
       userId = data.user?.id || null;
     } else {
       throw new Error("Unsupported authentication provider");
